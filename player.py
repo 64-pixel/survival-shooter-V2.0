@@ -28,11 +28,18 @@ class Player(pygame.sprite.Sprite):
 
     def load_images(self):
 
-        if self.mode and self.character == 'player':
-            folder = 'player_christmas'
+        if self.mode:
+            if self.character == 'player':
+                folder = 'player_christmas'
+            elif self.character == 'player2':
+                folder = 'player2_christmas'
+            elif self.character == 'player3':
+                folder = 'player3_christmas'
+            else:
+                folder = self.character
         else:
             folder = self.character
-            
+
         self.frames = {
             'left': [],
             'right': [],
