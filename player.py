@@ -2,9 +2,10 @@
 from settings import *
 
 class Player(pygame.sprite.Sprite):
-    def __init__(self, pos, groups, collision_sprites, character='player'):
+    def __init__(self, pos, groups, collision_sprites, character='player', mode = False):
         super().__init__(groups)
 
+        self.mode = mode
         self.character = character
         self.load_images()
 
@@ -26,6 +27,12 @@ class Player(pygame.sprite.Sprite):
         self.blink_interval = 300
 
     def load_images(self):
+
+        if self.mode and self.character == 'player':
+            folder = 'player_christmas'
+        else:
+            folder = self.character
+            
         self.frames = {
             'left': [],
             'right': [],
@@ -35,7 +42,7 @@ class Player(pygame.sprite.Sprite):
 
         for state in self.frames.keys():
             for folder_path, sub_folders, file_names in walk(
-                join('images', self.character, state)
+                join('images', folder, state)
             ):
                 if file_names:
                     for file_name in sorted(

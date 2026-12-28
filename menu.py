@@ -20,6 +20,7 @@ class Menu:
             ('PURPLE', 'player2'),
             ('RED', 'player3')
         ]
+
         self.character_index = 0
         self.selected_character = self.characters[self.character_index][1]
 
@@ -27,6 +28,9 @@ class Menu:
             ('GUN1', 'gun.png'),
             ('GUN2', 'gun2.png')
         ]
+
+        self.mode = False
+
         self.gun_index = 0
         self.selected_gun = self.guns[self.gun_index][1]
 
@@ -40,11 +44,14 @@ class Menu:
         self.music.set_volume(self.music_vol)
         self.hover_sound = pygame.mixer.Sound(join('audio', 'hover.ogg'))
         self.hover_sound.set_volume(self.sound_vol)
+        self.christmas_music = pygame.mixer.Sound(join('audio', 'christmas_music.ogg'))
+        self.christmas_music.set_volume(self.music_vol)
 
         self.buttons = {
             'play': pygame.Rect(490, 300, 300, 65),
             'options': pygame.Rect(490, 390, 300, 65),
             'quit': pygame.Rect(490, 480, 300, 65),
+            'christmas': pygame.Rect(WINDOW_WIDTH - 400, WINDOW_HEIGHT - 50, 300, 55),
             'back': pygame.Rect(490, 640, 300, 55)
         }
 
@@ -74,7 +81,10 @@ class Menu:
     def draw_button(self,text, rect):
         mouse_pos = pygame.mouse.get_pos()
 
-        color='#454554' if rect.collidepoint(mouse_pos) else '#292929'
+        if self.mode == True:
+            color="#A53131" if rect.collidepoint(mouse_pos) else "#FF0000"
+        else:
+            color='#454554' if rect.collidepoint(mouse_pos) else '#292929'
 
         pygame.draw.rect(self.display_surface, color, rect, border_radius=8)
 
@@ -131,17 +141,36 @@ class Menu:
         return max(0, min(1, volume))
 
     def draw_main_menu(self):
-        title = self.font.render('Survival Shooter', True, 'white')
+        if self.mode == True:
+            title = self.font.render('Survival Shooter', True, 'green')
+        else:
+            title = self.font.render('Survival Shooter', True, 'white')
+
         title_rect = title.get_rect(center=(WINDOW_WIDTH // 2, 180))
 
         self.display_surface.blit(title, title_rect)
 
         self.draw_button('PLAY', self.buttons['play'])
         self.draw_button('OPTIONS', self.buttons['options'])
+        self.draw_button('CHRISTMAS', self.buttons['christmas'])
         self.draw_button('QUIT', self.buttons['quit'])
 
+    def draw_background(self):
+        self.display_surface.fill((15,35,45))
+
+        for x,y in [
+            (100,100),(250,200),(400,80),
+            (800,150),(1100,100),(1200,350),
+            (180,550),(950,600),(600,650),
+        ]:
+            pygame.draw.circle(self.display_surface, (255,255,255), (x,y), 3)
+
+
     def draw_options(self):
-        title = self.font.render('OPTIONS', True, 'white')
+        if self.mode == True:
+            title = self.font.render('OPTIONS', True, 'red')
+        else:
+            title = self.font.render('OPTIONS', True, 'white')
         title_rect = title.get_rect(center=(WINDOW_WIDTH //2, 180))
 
         self.display_surface.blit(title, title_rect)
@@ -160,9 +189,14 @@ class Menu:
 
         character_font = pygame.font.Font(None, 45)
 
-        character_text = character_font.render(
-            character_name, True, 'white'
-        )
+        if self.mode == True:
+            character_text = character_font.render(
+                            character_name, True, 'green'
+                        )
+        else:
+            character_text = character_font.render(
+                character_name, True, 'white'
+            )
 
         self.display_surface.blit(
             character_text,
@@ -171,19 +205,35 @@ class Menu:
             )
         )
 
-        pygame.draw.rect(
-            self.display_surface,
-            '#454554',
-            self.left_arrow_rect,
-            border_radius=8
-        )
+        if self.mode == True:
+            pygame.draw.rect(
+                self.display_surface,
+                "#0084FF",
+                self.left_arrow_rect,
+                border_radius=8
+            )
 
-        pygame.draw.rect(
-            self.display_surface,
-            '#454554',
-            self.right_arrow_rect,
-            border_radius=8
-        )
+            pygame.draw.rect(
+                self.display_surface,
+                '#0084FF',
+                self.right_arrow_rect,
+                border_radius=8
+            )
+
+        else:
+            pygame.draw.rect(
+                self.display_surface,
+                '#454554',
+                self.left_arrow_rect,
+                border_radius=8
+            )
+
+            pygame.draw.rect(
+                self.display_surface,
+                '#454554',
+                self.right_arrow_rect,
+                border_radius=8
+            )
 
         left_arrow = character_font.render('<', True, 'white')
         right_arrow = character_font.render('>', True, 'white')
@@ -205,8 +255,13 @@ class Menu:
 
         self.display_surface.blit(gun_text, gun_text.get_rect(center=(WINDOW_WIDTH // 2, 590)))
 
-        pygame.draw.rect(self.display_surface, '#454545', self.left_gun_arrow_rect, border_radius=8)
-        pygame.draw.rect(self.display_surface, '#454545', self.right_gun_arrow_rect, border_radius=8)
+        if self.mode == True:
+            pygame.draw.rect(self.display_surface, "#00FF2A", self.left_gun_arrow_rect, border_radius=8)
+            pygame.draw.rect(self.display_surface, '#00FF2A', self.right_gun_arrow_rect, border_radius=8)
+
+        else:
+            pygame.draw.rect(self.display_surface, '#454545', self.left_gun_arrow_rect, border_radius=8)
+            pygame.draw.rect(self.display_surface, '#454545', self.right_gun_arrow_rect, border_radius=8)
 
         left_arrow = gun_font.render('<', True, 'white')
         right_arrow = gun_font.render('>', True, 'white')
@@ -238,6 +293,16 @@ class Menu:
                         elif self.buttons['options'].collidepoint(mouse_pos):
                             self.hover_sound.play()
                             self.state = 'options'
+
+                        elif self.buttons['christmas'].collidepoint(mouse_pos):
+                            self.mode = not self.mode
+                            if self.mode == True:
+                                self.draw_background()
+                                self.music.stop()
+                                self.christmas_music.play(-1)          
+                            else:
+                                self.christmas_music.stop()
+                                self.music.play(-1)               
 
                         elif self.buttons['quit'].collidepoint(mouse_pos):
                             self.hover_sound.play()
@@ -278,7 +343,11 @@ class Menu:
                         self.sound_vol = self.update_slider(self.sound_slider, event.pos[0])
                         self.hover_sound.play()
 
-            self.display_surface.fill('#151515')
+
+            if self.mode == True:
+                self.draw_background()
+            else:
+                self.display_surface.fill('#151515')
 
             if self.state == 'main':
                 self.draw_main_menu()

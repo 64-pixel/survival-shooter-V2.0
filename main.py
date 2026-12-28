@@ -127,7 +127,7 @@ class Hearts(pygame.sprite.Sprite):
 
 
 class Game:
-    def __init__(self, display_surface, music_vol, sound_vol, character='player', gun='gun.png'):
+    def __init__(self, display_surface, music_vol, sound_vol, character='player', gun='gun.png', mode = False):
         pygame.init()
         self.display_surface = display_surface
         pygame.display.set_caption("Survival Shooter")
@@ -138,6 +138,7 @@ class Game:
         self.load_images()
         self.best_time_file = os.path.join(os.path.dirname(__file__), 'best_time.txt')
         self.best_kill_counter_file = os.path.join(os.path.dirname(__file__), 'best_kill_counter.txt')
+        self.mode = mode
 
         try:
             with open(self.best_kill_counter_file, 'r') as file:
@@ -480,7 +481,11 @@ class Game:
 
 
     def setup(self):
-        map = load_pygame(join('data', 'maps', 'world.tmx'))
+
+        if self.mode == True:
+            map = load_pygame(join('data', 'maps', 'world-snow.tmx'))
+        else:
+            map = load_pygame(join('data', 'maps', 'world.tmx'))
         
 
         for x,y, image in map.get_layer_by_name('Ground').tiles():
@@ -494,8 +499,8 @@ class Game:
 
         for obj in map.get_layer_by_name('Entities'):
             if obj.name == 'Player':
-                 self.player = Player((obj.x, obj.y), self.all_sprites, self.collision_sprites, self.character)
-                 self.gun = Gun(self.player, self.all_sprites, self.gun_type)
+                 self.player = Player((obj.x, obj.y), self.all_sprites, self.collision_sprites, self.character, self.mode)
+                 self.gun = Gun(self.player, self.all_sprites, self.gun_type, self.mode)
                  self.normal_player_speed = self.player.speed
             elif obj.name == 'Ammo':
                 self.ammo_positions.append((obj.x, obj.y))
@@ -663,7 +668,7 @@ if __name__ == '__main__':
     while result != 'quit':
 
         if result == 'play':
-            game = Game(display_surface, menu.music_vol, menu.sound_vol, menu.selected_character, menu.selected_gun)
+            game = Game(display_surface, menu.music_vol, menu.sound_vol, menu.selected_character, menu.selected_gun, menu.mode)
             game.play_transition()
             game.run()
 

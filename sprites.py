@@ -8,8 +8,6 @@ class Sprite(pygame.sprite.Sprite):
         self.rect = self.image.get_frect(topleft = pos)
         self.ground = True
 
-
-
 class CollisionSprite(pygame.sprite.Sprite):
     def __init__(self, pos, surf, groups):
         super().__init__(groups)
@@ -17,15 +15,20 @@ class CollisionSprite(pygame.sprite.Sprite):
         self.rect = self.image.get_frect(topleft = pos)
 
 class Gun(pygame.sprite.Sprite):
-    def __init__(self, player, groups, gun):
-
+    def __init__(self, player, groups, gun, mode):
+        self.mode = mode
         self.gun = gun
         self.player = player
         self.distance = 140
         self.player_direction = pygame.Vector2(1,0)
 
         super().__init__(groups)
-        self.gun_surf = pygame.image.load(join('images', 'gun', self.gun)).convert_alpha()
+        if self.mode == True:
+            gun_name = self.gun.replace('.png', '_christmas.png')
+            self.gun_surf = pygame.image.load(join('images', 'gun', gun_name)).convert_alpha()
+        else:
+            self.gun_surf = pygame.image.load(join('images', 'gun', self.gun)).convert_alpha()
+            
         self.image = self.gun_surf
         self.rect = self.image.get_frect(center = self.player.rect.center + self.player_direction * self.distance)
 
