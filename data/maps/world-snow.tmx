@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="52" height="50" tilewidth="64" tileheight="64" infinite="0" nextlayerid="5" nextobjectid="273">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="52" height="50" tilewidth="64" tileheight="64" infinite="0" nextlayerid="5" nextobjectid="277">
  <tileset firstgid="1" source="../tilesets/world_tileset.tsx"/>
  <tileset firstgid="211" source="../tilesets/Objects.tsx"/>
  <layer id="1" name="Ground" width="52" height="50">
@@ -56,7 +56,7 @@
 162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162
 </data>
  </layer>
- <objectgroup id="4" name="Entities" visible="0">
+ <objectgroup id="4" name="Entities">
   <object id="38" name="Player" x="1678.66" y="1692">
    <point/>
   </object>
@@ -258,8 +258,20 @@
   <object id="205" name="Shield" x="2190.67" y="1966.67">
    <point/>
   </object>
+  <object id="273" name="Snowman" x="1112.12" y="2018.18">
+   <point/>
+  </object>
+  <object id="274" name="Snowman" x="1200" y="1221.21">
+   <point/>
+  </object>
+  <object id="275" name="Snowman" x="2160.61" y="1033.33">
+   <point/>
+  </object>
+  <object id="276" name="Snowman" x="2093.94" y="2157.58">
+   <point/>
+  </object>
  </objectgroup>
- <objectgroup id="2" name="Collisions" visible="0">
+ <objectgroup id="2" name="Collisions">
   <object id="74" x="805.333" y="1962.66" width="118.667" height="122.667"/>
   <object id="75" x="1605.33" y="2172" width="185.333" height="200"/>
   <object id="76" x="2146.67" y="1378.67" width="128" height="134.667"/>

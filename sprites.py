@@ -69,6 +69,27 @@ class Bullet(pygame.sprite.Sprite):
         if pygame.time.get_ticks() - self.spawn_time >= self.lifetime:
             self.kill()
 
+class EnemyProjectiles(pygame.sprite.Sprite):
+    def __init__(self, pos, direction, surf, groups,player, collision_sprites):
+        super().__init__(groups)
+        self.image = surf
+        self.rect = self.image.get_frect(center=pos)
+
+        self.direction = direction
+        self.speed = 400
+
+        self.player = player
+        self.collision_sprites = collision_sprites
+
+    def update(self, dt):
+        self.rect.center += self.direction * self.speed * dt
+
+        for sprite in self.collision_sprites:
+            if self.rect.colliderect(sprite.rect):
+                self.kill()
+                return
+
+
 class Enemy(pygame.sprite.Sprite):
     def __init__(self, pos, frames, groups, player, collision_sprites):
         super().__init__(groups)
@@ -147,7 +168,42 @@ class Enemy(pygame.sprite.Sprite):
         else:
             self.death_timer()
 
+class Snowman(Enemy):
+    def __init__(self, pos, frames, groups, player, collision_sprites, projectile_surf, projectile_groups):
+        super().__init__(pos, frames, groups, player, collision_sprites)
 
+        self.projectile_surf = projectile_surf
+        self.projectile_groups = projectile_groups
 
+        self.shoot_interval = 1000
+        self.shoot_time = pygame.time.get_ticks()
+
+    def move(self, dt):
+        pass
+
+    def shoot(self):
+        current_time = pygame.time.get_ticks()
+
+        if current_time - self.shoot_time >= self.shoot_interval:
+            player_pos = pygame.Vector2(self.player.rect.center)
+            snowman_pos = pygame.Vector2(self.rect.center)
+
+            direction = player_pos - snowman_pos
+            print("snowman shoots")
+
+            if direction.length_squared() > 0:
+                direction = direction.normalize()
+
+                spawn_pos = pygame.Vector2(self.rect.center) + direction * 50
+
+                EnemyProjectiles(spawn_pos, direction, self.projectile_surf, self.projectile_groups, self.player, self.collision_sprites)
+
+            self.shoot_time = current_time
+
+    def update(self, dt):
+        super().update(dt)
+
+        if self.death_time == 0:
+            self.shoot()
 
 

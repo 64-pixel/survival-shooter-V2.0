@@ -135,10 +135,11 @@ class Game:
         self.running = True
         self.character = character
         self.gun_type = gun
+        self.mode = mode
         self.load_images()
         self.best_time_file = os.path.join(os.path.dirname(__file__), 'best_time.txt')
         self.best_kill_counter_file = os.path.join(os.path.dirname(__file__), 'best_kill_counter.txt')
-        self.mode = mode
+        
 
         try:
             with open(self.best_kill_counter_file, 'r') as file:
@@ -156,6 +157,7 @@ class Game:
         self.collision_sprites = pygame.sprite.Group()
         self.bullet_sprites = pygame.sprite.Group()
         self.enemy_sprites = pygame.sprite.Group()
+        self.enemy_projectile_sprites = pygame.sprite.Group()
         self.ammo_sprites = pygame.sprite.Group()
         self.health_sprites = pygame.sprite.Group()
         self.reload_sprites = pygame.sprite.Group()
@@ -342,29 +344,57 @@ class Game:
          
 
     def load_images(self):
-         self.bullet_surf = pygame.image.load(join('images', 'gun', 'bullet.png')).convert_alpha()
-         self.ammo_surf = pygame.image.load(join('images', 'icons', 'bullet.png')).convert_alpha()
-         self.health_surf = pygame.image.load(join('images', 'icons', 'heart.png')).convert_alpha()
-         self.reload_surf = pygame.image.load(join('images', 'icons', 'reload.png')).convert_alpha()
-         self.heartss_surf = pygame.image.load(join('images', 'icons', 'heartss.png')).convert_alpha()
-         self.speed_boost_surf = pygame.image.load(join('images', 'icons', 'speed_boost.png')).convert_alpha()
-         self.shield_surf = pygame.image.load(join('images', 'icons', 'shield.png')).convert_alpha()
-         self.shield_surf.set_colorkey('white')
-         self.speed_boost_surf.set_colorkey('white')
-         self.reload_surf.set_colorkey('white')
-         self.heartss_surf.set_colorkey('white')
-         self.health_surf.set_colorkey('white')
-         self.ammo_surf.set_colorkey('white')
+        self.bullet_surf = pygame.image.load(join('images', 'gun', 'bullet.png')).convert_alpha()
+        self.ammo_surf = pygame.image.load(join('images', 'icons', 'bullet.png')).convert_alpha()
+        self.health_surf = pygame.image.load(join('images', 'icons', 'heart.png')).convert_alpha()
+        self.reload_surf = pygame.image.load(join('images', 'icons', 'reload.png')).convert_alpha()
+        self.heartss_surf = pygame.image.load(join('images', 'icons', 'heartss.png')).convert_alpha()
+        self.speed_boost_surf = pygame.image.load(join('images', 'icons', 'speed_boost.png')).convert_alpha()
+        self.shield_surf = pygame.image.load(join('images', 'icons', 'shield.png')).convert_alpha()
+        self.shield_surf.set_colorkey('white')
+        self.speed_boost_surf.set_colorkey('white')
+        self.reload_surf.set_colorkey('white')
+        self.heartss_surf.set_colorkey('white')
+        self.health_surf.set_colorkey('white')
+        self.ammo_surf.set_colorkey('white')
 
-         folders = list(walk(join('images', 'enemies')))[0][1]
-         self.enemy_frames = {}
-         for folder in folders:
-              for folder_path, _, file_names in walk(join('images', 'enemies', folder)):
-                   self.enemy_frames[folder] = []
-                   for file_name in sorted(file_names, key = lambda name: int(name.split('.')[0])):
-                        full_path = join(folder_path, file_name)
-                        surf = pygame.image.load(full_path).convert_alpha()
-                        self.enemy_frames[folder].append(surf)
+        folders = list(walk(join('images', 'enemies')))[0][1]
+
+        if self.mode:
+            folders = [
+                'bat_christmas',
+                'blob_christmas',
+                'skeleton_christmas',
+                'snowman'
+            ]
+        else:
+            folders = [
+                'bat',
+                'blob',
+                'skeleton'
+            ]
+        
+        self.enemy_frames = {}
+
+        for folder in folders:
+            self.enemy_frames[folder] = []
+        
+            for folder_path, _, file_names in walk(join('images', 'enemies', folder)):
+                for file_name in sorted(file_names, key = lambda name: int(name.split('.')[0])):
+                    full_path = join(folder_path, file_name)
+                    surf = pygame.image.load(full_path).convert_alpha()
+                    self.enemy_frames[folder].append(surf)
+
+        self.snowball_frames = []
+        for folder_path, _, file_names in walk(join('images', 'snowball')):
+            for file_name in sorted(file_names, key = lambda name: int(name.split('.')[0])):
+                full_path = join(folder_path, file_name)
+                surf = pygame.image.load(full_path).convert_alpha()
+                self.snowball_frames.append(surf)
+
+        self.snowball_surf = self.snowball_frames[0]
+        self.projectile_surf = self.snowball_surf
+
 
     def input(self):
         if pygame.mouse.get_pressed()[0] and self.can_shoot and self.current_ammo != 0:
@@ -502,6 +532,7 @@ class Game:
                  self.player = Player((obj.x, obj.y), self.all_sprites, self.collision_sprites, self.character, self.mode)
                  self.gun = Gun(self.player, self.all_sprites, self.gun_type, self.mode)
                  self.normal_player_speed = self.player.speed
+
             elif obj.name == 'Ammo':
                 self.ammo_positions.append((obj.x, obj.y))
             elif obj.name == 'Heart':
@@ -560,6 +591,36 @@ class Game:
                             self.spawn_time -= 50
                     bullet.kill()     
 
+    def enemy_projectile_collision(self):
+        for projectile in self.enemy_projectile_sprites:
+            if projectile.rect.colliderect(self.player.hitbox_rect):
+                projectile.kill()
+
+                if not self.shield_active and not self.player.invulnerable:
+                    self.player.get_damage()
+                    self.hit_sound.play()
+                    self.current_health -= 1
+
+                    if self.current_health <=0:
+                        self.end_time = pygame.time.get_ticks()
+
+                        current_time = self.get_elapsed_seconds()
+
+                        if self.count_kills > self.best_kill_counter:
+                            self.best_kill_counter = self.count_kills
+
+                            with open(self.best_kill_counter_file, 'w') as file:
+                                file.write(str(self.best_kill_counter))
+
+                        if current_time > self.best_time:
+                            self.best_time = current_time
+
+                            with open(self.best_time_file, 'w') as file:
+                                file.write(str(self.best_time))
+
+                        self.music.stop()
+                        self.running = False
+
     def display_shield(self):
         if self.shield_active:
             remaining = max(0, self.shield_end_time - pygame.time.get_ticks())
@@ -569,7 +630,6 @@ class Game:
 
             self.display_surface.blit(text, (20,60))
                 
-
     def player_collision(self):
         if not self.shield_active:
             if pygame.sprite.spritecollide(self.player, self.enemy_sprites, False, pygame.sprite.collide_mask):
@@ -611,20 +671,34 @@ class Game:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
                     self.running = False
-                if event.type == self.enemy_event:
-                    enemy = Enemy(choice(self.spawn_positions), choice(list(self.enemy_frames.values())), (self.all_sprites, self.enemy_sprites), self.player, self.collision_sprites)
-                    enemy.health = (self.count_kills // 200) + 1
-                if event.type == self.ammo_event:
+
+                elif event.type == self.enemy_event:
+                    if self.spawn_positions:
+
+                        enemy_type = choice(list(self.enemy_frames.keys()))
+                        enemy_frames = self.enemy_frames[enemy_type]
+
+                        if enemy_type == 'snowman':
+                            enemy = Snowman(choice(self.spawn_positions), enemy_frames, (self.all_sprites, self.enemy_sprites), 
+                            self.player, self.collision_sprites, self.projectile_surf ,(self.all_sprites, self.enemy_projectile_sprites))
+                        else:
+                            enemy = Enemy(choice(self.spawn_positions), enemy_frames, (self.all_sprites, self.enemy_sprites), self.player, self.collision_sprites)
+
+                        enemy.health = (self.count_kills // 200) + 1
+
+                elif event.type == self.ammo_event:
                     if self.ammo_positions and len(self.ammo_sprites) <= 1:
                         Ammo(choice(self.ammo_positions), self.ammo_surf, (self.all_sprites, self.ammo_sprites), self.player, self)
 
-                if event.type == self.health_event:
+                elif event.type == self.health_event:
                     if self.health_positions and len(self.health_sprites) <= 1:
                         Hearts(choice(self.health_positions), self.health_surf, (self.all_sprites, self.health_sprites), self.player, self)
-                if event.type == self.speed_boost_event:
+
+                elif event.type == self.speed_boost_event:
                     if self.speed_boost_positions and len(self.speed_boost_sprites) == 0:
                         SpeedBoost(choice(self.speed_boost_positions), self.speed_boost_surf, (self.all_sprites, self.speed_boost_sprites), self.player, self)
-                if event.type == self.shield_event:
+
+                elif event.type == self.shield_event:
                     if self.shield_positions and len(self.shield_sprites) == 0:
                         ShieldBoost(choice(self.shield_positions), self.shield_surf, (self.all_sprites, self.shield_sprites), self.player, self)
 
@@ -636,7 +710,9 @@ class Game:
             self.all_sprites.update(dt)
             
             self.bullet_collision()
+            self.enemy_projectile_collision()
             self.player_collision()
+
 
 
             self.display_surface.fill('black')
