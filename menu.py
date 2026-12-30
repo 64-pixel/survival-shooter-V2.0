@@ -1,9 +1,10 @@
 from settings import * 
 
 class Menu:
-    def __init__(self, display_surface):
+    def __init__(self, display_surface, save_data):
         self.display_surface = display_surface
         self.dragging = False
+        self.save_data = save_data
         self.clock = pygame.time.Clock()
 
         self.font = pygame.font.Font(None, 80)
@@ -12,8 +13,8 @@ class Menu:
 
         self.state = 'main'
 
-        self.music_vol = 0.2
-        self.sound_vol = 0.4
+        self.music_vol = self.save_data['music_volume']
+        self.sound_vol = self.save_data['sound_volume']
 
         self.characters = [
             ('GREEN', 'player'),
@@ -48,12 +49,22 @@ class Menu:
         self.christmas_music.set_volume(self.music_vol)
 
         self.buttons = {
+            'levels': pygame.Rect(490, 400, 300,65),
             'play': pygame.Rect(490, 300, 300, 65),
-            'options': pygame.Rect(490, 390, 300, 65),
-            'quit': pygame.Rect(490, 480, 300, 65),
+            'options': pygame.Rect(490, 500, 300, 65),
+            'quit': pygame.Rect(490, 600, 300, 65),
             'christmas': pygame.Rect(WINDOW_WIDTH - 400, WINDOW_HEIGHT - 50, 300, 55),
             'back': pygame.Rect(490, 640, 300, 55)
         }
+
+        center_x = WINDOW_WIDTH // 2
+
+        self.level1_button = pygame.Rect(center_x - 310, 250,280,80)
+        self.level2_button = pygame.Rect(center_x + 30, 250,280,80)
+        self.level3_button = pygame.Rect(center_x - 310, 350,280,80)
+        self.level4_button = pygame.Rect(center_x + 30, 350,280,80)
+        self.level5_button = pygame.Rect(center_x - 140, 450,280,80)
+
 
         self.music_slider = pygame.Rect(490, 330, 300, 10)
         self.sound_slider = pygame.Rect(490, 460, 300, 10)
@@ -151,6 +162,7 @@ class Menu:
         self.display_surface.blit(title, title_rect)
 
         self.draw_button('PLAY', self.buttons['play'])
+        self.draw_button('LEVELS', self.buttons['levels'])
         self.draw_button('OPTIONS', self.buttons['options'])
         self.draw_button('CHRISTMAS', self.buttons['christmas'])
         self.draw_button('QUIT', self.buttons['quit'])
@@ -164,6 +176,70 @@ class Menu:
             (180,550),(950,600),(600,650),
         ]:
             pygame.draw.circle(self.display_surface, (255,255,255), (x,y), 3)
+
+    def draw_panel(self, rect):
+        shadow_rect = rect.move(8,8)
+        pygame.draw.rect(self.display_surface, (5,15,25), shadow_rect, border_radius=20)
+        pygame.draw.rect(self.display_surface, (25,55,75), rect, border_radius=20)
+        pygame.draw.rect(self.display_surface, (180,220,200), rect, width=4, border_radius=20)
+        inner_rect = rect.inflate(-14,-14)
+        pygame.draw.rect(self.display_surface, (80,125,150), inner_rect, width=2, border_radius=15)
+
+    def draw_levels(self):
+        if self.mode:
+            self.draw_background()
+            title = self.font.render('LEVELS', True, 'red')
+        else:
+            self.display_surface.fill('#151515')
+            title = self.font.render('LEVELS', True, 'gray')
+
+        panel = pygame.Rect(WINDOW_WIDTH // 2 - 350, 110,700,520)
+        self.draw_panel(panel)
+        
+        title_rect = title.get_rect(center=(WINDOW_WIDTH // 2, 180))
+
+        self.display_surface.blit(title, title_rect)
+
+        pygame.draw.line(self.display_surface, (180,220,235), (WINDOW_WIDTH // 2 - 220, 230), (WINDOW_WIDTH // 2 + 220, 230), 2)
+
+        if 1 in self.save_data['completed_levels']:
+            self.draw_button('COMPLETED', self.level1_button, )
+        else:
+            self.draw_button('LEVEL1', self.level1_button)
+
+        if 2 in self.save_data['unlocked_levels']:
+            if 2 in self.save_data['completed_levels']:
+                self.draw_button('COMPLETED',self.level2_button )
+            else:
+                self.draw_button('LEVEL 2', self.level2_button)
+        else:
+            self.draw_button('LOCKED', self.level2_button)
+
+        if 3 in self.save_data['unlocked_levels']:
+            if 3 in self.save_data['completed_levels']:
+                self.draw_button('COMPLETED', self.level3_button, )
+            else:
+                self.draw_button('LEVEL 3', self.level3_button, )
+        else:
+            self.draw_button('LOCKED', self.level3_button, )
+
+        if 4 in self.save_data['unlocked_levels']:
+            if 4 in self.save_data['completed_levels']:
+                self.draw_button('COMPLETED', self.level4_button, )
+            else:
+                self.draw_button('LEVEL 4', self.level4_button)
+        else:
+            self.draw_button('LOCKED', self.level4_button)
+
+        if 5 in self.save_data['unlocked_levels']:
+            if 5 in self.save_data['completed_levels']:
+                self.draw_button('COMPLETED', self.level5_button)
+            else:
+                self.draw_button('LEVEL 5', self.level5_button, )
+        else:
+            self.draw_button('LOCKED', self.level5_button, )
+
+        self.draw_button('BACK', self.buttons['back'])
 
 
     def draw_options(self):
@@ -290,6 +366,10 @@ class Menu:
                             pygame.mixer.stop()
                             return 'play'
 
+                        elif self.buttons['levels'].collidepoint(mouse_pos):
+                            self.hover_sound.play()
+                            self.state = 'levels'
+
                         elif self.buttons['options'].collidepoint(mouse_pos):
                             self.hover_sound.play()
                             self.state = 'options'
@@ -307,6 +387,32 @@ class Menu:
                         elif self.buttons['quit'].collidepoint(mouse_pos):
                             self.hover_sound.play()
                             return 'quit'
+
+                    elif self.state == 'levels':
+                        if self.buttons['back'].collidepoint(mouse_pos):
+                            self.hover_sound.play()
+                            self.state = 'main'
+
+                        elif self.level1_button.collidepoint(mouse_pos):
+                            return 1
+
+                        elif self.level2_button.collidepoint(mouse_pos):
+                            if 2 in self.save_data['unlocked_levels']:
+                                return 2
+
+                        elif self.level3_button.collidepoint(mouse_pos):
+                            if 3 in self.save_data['unlocked_levels']:
+                                return 3
+
+                        elif self.level4_button.collidepoint(mouse_pos):
+                            if 4 in self.save_data['unlocked_levels']:
+                                return 4
+
+                        elif self.level5_button.collidepoint(mouse_pos):
+                            if 5 in self.save_data['unlocked_levels']:
+                                return 5
+                            
+
 
                     elif self.state == 'options':
                         if self.buttons['back'].collidepoint(mouse_pos):
@@ -351,6 +457,8 @@ class Menu:
 
             if self.state == 'main':
                 self.draw_main_menu()
+            elif self.state == 'levels':
+                self.draw_levels()
             elif self.state == 'options':
                 self.draw_options()
 

@@ -7,6 +7,7 @@ from groups import AllSprites
 import os
 from menu import *
 from end import *
+from save import *
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
@@ -127,7 +128,7 @@ class Hearts(pygame.sprite.Sprite):
 
 
 class Game:
-    def __init__(self, display_surface, music_vol, sound_vol, character='player', gun='gun.png', mode = False):
+    def __init__(self, display_surface, music_vol, sound_vol, character='player', gun='gun.png', mode = False, level = None):
         pygame.init()
         self.display_surface = display_surface
         pygame.display.set_caption("Survival Shooter")
@@ -136,6 +137,18 @@ class Game:
         self.character = character
         self.gun_type = gun
         self.mode = mode
+        self.save_data = load_save()
+        self.level = level
+        self.endless_mode = level is None
+        self.level_monster_counts = {
+            1:10,
+            2:15,
+            3:20,
+            4:25,
+            5:30
+        }
+        self.monsters_to_kill = 0
+        self.monster_killed = 0
         self.load_images()
         self.best_time_file = os.path.join(os.path.dirname(__file__), 'best_time.txt')
         self.best_kill_counter_file = os.path.join(os.path.dirname(__file__), 'best_kill_counter.txt')
@@ -209,8 +222,10 @@ class Game:
         self.speed_multiplier = 1.7
 
         self.enemy_event = pygame.event.custom_type()
-        pygame.time.set_timer(self.enemy_event, self.spawn_time)
         self.spawn_positions = []
+
+        if self.endless_mode:
+            pygame.time.set_timer(self.enemy_event, self.spawn_time)
 
         self.ammo_positions = []
         self.ammo_event = pygame.event.custom_type()
@@ -250,7 +265,10 @@ class Game:
 
 
 
-        self.setup()
+        if self.endless_mode:
+            self.setup(1)
+        else:
+            self.setup(level)
 
     def display_health(self):
         self.heart_surf = pygame.image.load(join('images', 'icons', 'heart.png')).convert_alpha()
@@ -365,13 +383,15 @@ class Game:
                 'bat_christmas',
                 'blob_christmas',
                 'skeleton_christmas',
-                'snowman'
+                'snowman',
+                'thornhog_christmas'
             ]
         else:
             folders = [
                 'bat',
                 'blob',
-                'skeleton'
+                'skeleton',
+                'thornhog_christmas'
             ]
         
         self.enemy_frames = {}
@@ -395,6 +415,7 @@ class Game:
         self.snowball_surf = self.snowball_frames[0]
         self.projectile_surf = self.snowball_surf
 
+    def spawn_enemy(self):
 
     def input(self):
         if pygame.mouse.get_pressed()[0] and self.can_shoot and self.current_ammo != 0:
@@ -461,7 +482,11 @@ class Game:
 
         title_font = pygame.font.Font(None, 150)
 
-        title = title_font.render("SURVIVE", True, (139,0,0))
+        if self.endless_mode:
+            title = title_font.render("SURVIVE", True, (139,0,0))
+        else:
+            title = title_font.render('COMPLETE THE MISSION', True, (125, 56, 100))
+
         title_rect = title.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2))
 
         start = pygame.time.get_ticks()
@@ -510,12 +535,43 @@ class Game:
         return True
 
 
-    def setup(self):
+    def setup(self, level):
 
-        if self.mode == True:
-            map = load_pygame(join('data', 'maps', 'world-snow.tmx'))
-        else:
-            map = load_pygame(join('data', 'maps', 'world.tmx'))
+        self.current_level = level
+        self.level_elapsed = 0
+        save_game(self.save_data)
+
+        if level == 1:
+            if self.mode == True:
+                map = load_pygame(join('data', 'maps', 'world-snow.tmx'))
+            else:
+                map = load_pygame(join('data', 'maps', 'world.tmx'))
+        if level == 2:
+            if self.mode == True:
+                map = load_pygame(join('data', 'maps', 'world2-snow.tmx'))
+            else:
+                map = load_pygame(join('data', 'maps', 'world2.tmx'))
+
+        if level == 3:
+            if self.mode == True:
+                map = load_pygame(join('data', 'maps', 'world3-snow.tmx'))
+            else:
+                map = load_pygame(join('data', 'maps', 'world3.tmx'))
+
+        if level == 4:
+            if self.mode == True:
+                map = load_pygame(join('data', 'maps', 'world4-snow.tmx'))
+            else:
+                map = load_pygame(join('data', 'maps', 'world4.tmx'))
+
+        if level == 5:
+            if self.mode == True:
+                map = load_pygame(join('data', 'maps', 'world5-snow.tmx'))
+            else:
+                map = load_pygame(join('data', 'maps', 'world5.tmx'))
+
+        
+
         
 
         for x,y, image in map.get_layer_by_name('Ground').tiles():
@@ -736,14 +792,21 @@ if __name__ == '__main__':
     display_surface = pygame.display.set_mode((WINDOW_WIDTH, WINDOW_HEIGHT))
 
     pygame.display.set_caption('Survival Shooter')
+    save_data = load_save()
 
-    menu = Menu(display_surface)
+    menu = Menu(display_surface, save_data)
 
     result = menu.run()
 
     while result != 'quit':
 
-        if result == 'play':
+        if result == 'play' or isinstance(result, int):
+
+            if result == 'play':
+                selected_level = None
+            else:
+                selected_level = result
+
             game = Game(display_surface, menu.music_vol, menu.sound_vol, menu.selected_character, menu.selected_gun, menu.mode)
             game.play_transition()
             game.run()
@@ -752,8 +815,10 @@ if __name__ == '__main__':
                 if game.death_transition():
                     end = End_menu(display_surface, game.get_elapsed_time(), game.best_time, game.count_kills, game.best_kill_counter)
                     result = end.run()
+                else:
+                    result = 'quit'
             else:
-                result = 'quit'
+                result = 'menu'
 
         elif result == 'menu':
             result = menu.run()

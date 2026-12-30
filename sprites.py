@@ -206,4 +206,8 @@ class Snowman(Enemy):
         if self.death_time == 0:
             self.shoot()
 
+class ThornHog(Enemy):
+    def __init__(self, pos, frames, groups, player, collision_sprites):
+        pass
+
 
