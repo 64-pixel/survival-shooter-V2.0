@@ -8,6 +8,7 @@ import os
 from menu import *
 from end import *
 from save import *
+from win import *
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
@@ -28,7 +29,6 @@ class ShieldBoost(pygame.sprite.Sprite):
             self.game.pickup_sound.play()
             self.kill()
 
-
 class SpeedBoost(pygame.sprite.Sprite):
     def __init__(self, pos, surf, groups, player, game):
         super().__init__(groups)
@@ -45,7 +45,6 @@ class SpeedBoost(pygame.sprite.Sprite):
             self.game.start_speed_boost()
             self.game.pickup_sound.play()
             self.kill()
-
 
 class Ammo(pygame.sprite.Sprite):
     def __init__(self, pos, surf, groups, player, game):
@@ -150,21 +149,11 @@ class Game:
         self.monsters_to_kill = 0
         self.monster_killed = 0
         self.load_images()
-        self.best_time_file = os.path.join(os.path.dirname(__file__), 'best_time.txt')
-        self.best_kill_counter_file = os.path.join(os.path.dirname(__file__), 'best_kill_counter.txt')
-        
+        self.level_completed = False
 
-        try:
-            with open(self.best_kill_counter_file, 'r') as file:
-                self.best_kill_counter = int(file.read())
-        except (FileNotFoundError, ValueError):
-            self.best_kill_counter = 0
-        
-        try:
-            with open(self.best_time_file, 'r') as file:
-                self.best_time = int(file.read())
-        except (FileNotFoundError, ValueError):
-            self.best_time = 0
+        self.best_kill_counter = self.save_data['endless_kills']
+        self.best_time = self.save_data['endless_best_time']
+
 
         self.all_sprites = AllSprites()
         self.collision_sprites = pygame.sprite.Group()
@@ -360,6 +349,35 @@ class Game:
             text = self.font.render(f"SPEED: {seconds:.1f}", True, 'blue')
             self.display_surface.blit(text, (20,60))
          
+    def save_result(self):
+        current_time = self.get_elapsed_seconds()
+
+        if self.endless_mode:
+            self.save_data['endless_kills'] = self.count_kills
+
+            self.save_data['endless_time'] = current_time
+
+            if current_time > self.save_data['endless_best_time']:
+                self.save_data['endless_best_time'] = current_time
+
+        else:
+            level = self.current_level
+
+            last_time_key = f"level{level}_last_time"
+            best_time_key = f"level{level}_best_time"
+
+            self.save_data[last_time_key] = current_time
+
+            if self.save_data[best_time_key] == 0 or current_time < self.save_data[best_time_key]:
+                self.save_data[best_time_key] = current_time
+
+            if level < 5:
+                next_level = level + 1
+
+                if next_level not in self.save_data['unlocked_levels']:
+                    self.save_data['unlocked_levels'].append(next_level)
+
+        save_game(self.save_data)
 
     def load_images(self):
         self.bullet_surf = pygame.image.load(join('images', 'gun', 'bullet.png')).convert_alpha()
@@ -416,6 +434,18 @@ class Game:
         self.projectile_surf = self.snowball_surf
 
     def spawn_enemy(self):
+        if not self.spawn_positions:
+            return
+
+        enemy_type = choice(list(self.enemy_frames.keys()))
+        enemy_frames = self.enemy_frames[enemy_type]
+
+        if enemy_type == 'snowman':
+            enemy= Snowman(choice(self.spawn_positions), enemy_frames, (self.all_sprites, self.enemy_sprites), self.player, self.collision_sprites, self.projectile_surf, (self.all_sprites, self.enemy_projectile_sprites))
+        else:
+            enemy = Enemy(choice(self.spawn_positions), enemy_frames, (self.all_sprites, self.enemy_sprites), self.player, self.collision_sprites)
+
+        enemy.health = (self.count_kills // 200) + 1
 
     def input(self):
         if pygame.mouse.get_pressed()[0] and self.can_shoot and self.current_ammo != 0:
@@ -485,7 +515,7 @@ class Game:
         if self.endless_mode:
             title = title_font.render("SURVIVE", True, (139,0,0))
         else:
-            title = title_font.render('COMPLETE THE MISSION', True, (125, 56, 100))
+            title = title_font.render('COMPLETE MISSION', True, (125, 56, 100))
 
         title_rect = title.get_rect(center=(WINDOW_WIDTH // 2, WINDOW_HEIGHT // 2))
 
@@ -539,7 +569,6 @@ class Game:
 
         self.current_level = level
         self.level_elapsed = 0
-        save_game(self.save_data)
 
         if level == 1:
             if self.mode == True:
@@ -604,6 +633,13 @@ class Game:
             else:
                  self.spawn_positions.append((obj.x, obj.y))
 
+        if not self.endless_mode:
+            self.monsters_to_kill = self.level_monster_counts[level]
+            self.monsters_killed = 0
+
+            for _ in range(self.monsters_to_kill):
+                self.spawn_enemy()
+
     def start_shield(self):
         self.shield_active = True
         self.shield_end_time = pygame.time.get_ticks() + self.shield_duration
@@ -617,14 +653,25 @@ class Game:
          if self.bullet_sprites:
               for bullet in self.bullet_sprites:
                 collision_sprites = pygame.sprite.spritecollide(bullet, self.enemy_sprites, False, pygame.sprite.collide_mask)
+
                 if collision_sprites:
                     self.impact_sound.play()
+
                     for sprite in collision_sprites:
                          sprite.health -= 1
                          sprite.get_damage()
+
                          if sprite.health <= 0:
                             sprite.destroy()
                             self.count_kills += 1
+
+                            if not self.endless_mode:
+                                self.monsters_killed += 1
+
+                                if self.monsters_killed >= self.monsters_to_kill:
+                                    self.level_completed = True
+                                    self.running = False
+
                          if self.count_kills % 50 == 0:
                             if self.reload_positions and len(self.reload_sprites) == 0:
                                 Reload(
@@ -662,17 +709,15 @@ class Game:
 
                         current_time = self.get_elapsed_seconds()
 
-                        if self.count_kills > self.best_kill_counter:
-                            self.best_kill_counter = self.count_kills
+                        if self.endless_mode:
+                            self.save_data['endless_kills'] = max(self.save_data['endless_kills'], self.count_kills)
 
-                            with open(self.best_kill_counter_file, 'w') as file:
-                                file.write(str(self.best_kill_counter))
+                            self.save_data['endless_time'] = current_time
 
-                        if current_time > self.best_time:
-                            self.best_time = current_time
+                            if current_time > self.save_data['endless_best_time']:
+                                self.save_data['endless_best_time'] = current_time
 
-                            with open(self.best_time_file, 'w') as file:
-                                file.write(str(self.best_time))
+                        save_game(self.save_data)
 
                         self.music.stop()
                         self.running = False
@@ -702,17 +747,16 @@ class Game:
 
                             current_time = self.get_elapsed_seconds()
 
-                            if self.count_kills > self.best_kill_counter:
-                                self.best_kill_counter = self.count_kills
+                            if self.endless_mode:
+                                self.save_data['endless_kills'] = max(self.save_data['endless_kills'], self.count_kills)
 
-                                with open(self.best_kill_counter_file, 'w') as file:
-                                    file.write(str(self.best_kill_counter))
+                                self.save_data['endless_time'] = current_time
 
-                            if current_time > self.best_time:
-                                self.best_time = current_time
+                                if current_time > self.save_data['endless_best_time']:
+                                    self.save_data['endless_best_time'] = current_time
 
-                                with open(self.best_time_file, 'w') as file:
-                                    file.write(str(self.best_time))
+                            save_game(self.save_data)
+
                             self.music.stop()
                             self.running = False
                         
@@ -720,7 +764,6 @@ class Game:
     def run(self):
         self.start_time = pygame.time.get_ticks()
         while self.running:
-            
 
             dt = self.clock.tick() / 1000
 
@@ -730,17 +773,7 @@ class Game:
 
                 elif event.type == self.enemy_event:
                     if self.spawn_positions:
-
-                        enemy_type = choice(list(self.enemy_frames.keys()))
-                        enemy_frames = self.enemy_frames[enemy_type]
-
-                        if enemy_type == 'snowman':
-                            enemy = Snowman(choice(self.spawn_positions), enemy_frames, (self.all_sprites, self.enemy_sprites), 
-                            self.player, self.collision_sprites, self.projectile_surf ,(self.all_sprites, self.enemy_projectile_sprites))
-                        else:
-                            enemy = Enemy(choice(self.spawn_positions), enemy_frames, (self.all_sprites, self.enemy_sprites), self.player, self.collision_sprites)
-
-                        enemy.health = (self.count_kills // 200) + 1
+                        self.spawn_enemy()
 
                 elif event.type == self.ammo_event:
                     if self.ammo_positions and len(self.ammo_sprites) <= 1:
@@ -779,6 +812,11 @@ class Game:
             self.display_time()
             self.display_speed_boost()
             self.display_shield()
+            
+            if not self.endless_mode:
+                kills_text = self.font.render(f"KILLS: {self.monsters_killed}/{self.monsters_to_kill}", True, 'white')
+                self.display_surface.blit(kills_text, (30,30))
+
             pygame.display.update()
 
 
@@ -807,16 +845,24 @@ if __name__ == '__main__':
             else:
                 selected_level = result
 
-            game = Game(display_surface, menu.music_vol, menu.sound_vol, menu.selected_character, menu.selected_gun, menu.mode)
+            game = Game(display_surface, menu.music_vol, menu.sound_vol, menu.selected_character, menu.selected_gun, menu.mode, selected_level)
             game.play_transition()
             game.run()
 
             if game.current_health <= 0:
+                game.save_results()
+
                 if game.death_transition():
                     end = End_menu(display_surface, game.get_elapsed_time(), game.best_time, game.count_kills, game.best_kill_counter)
                     result = end.run()
                 else:
                     result = 'quit'
+
+            elif game.level_completed:
+                game.save_results()
+                win = Win_menu(display_surface, game.get_elapsed_time())
+                result = win.run()
+
             else:
                 result = 'menu'
 
