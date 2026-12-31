@@ -152,6 +152,12 @@ class Menu:
         self.music.set_volume(volume)
         return max(0, min(1, volume))
 
+    def format_time(self, total_seconds):
+        minutes = total_seconds // 60
+        seconds = total_seconds % 60
+
+        return f"{minutes:02}:{seconds:02}"
+
     def draw_main_menu(self):
         if self.mode == True:
             title = self.font.render('Survival Shooter', True, 'green')
@@ -210,24 +216,24 @@ class Menu:
 
         pygame.draw.line(self.display_surface, (180,220,235), (WINDOW_WIDTH // 2 - 220, 230), (WINDOW_WIDTH // 2 + 220, 230), 2)
 
-        self.draw_text(f"RECENT TIME ON LEVEL 1: {self.save_data['level1_last_time']}", self.small_font, (WINDOW_WIDTH // 2, 250))
-        self.draw_text(f"RECENT TIME ON LEVEL 2: {self.save_data['level2_last_time']}", self.small_font, (WINDOW_WIDTH // 2, 280))
-        self.draw_text(f"RECENT TIME ON LEVEL 3: {self.save_data['level3_last_time']}", self.small_font, (WINDOW_WIDTH // 2, 310))
-        self.draw_text(f"RECENT TIME ON LEVEL 4: {self.save_data['level4_last_time']}", self.small_font, (WINDOW_WIDTH // 2, 340))
-        self.draw_text(f"RECENT TIME ON LEVEL 5: {self.save_data['level5_last_time']}", self.small_font, (WINDOW_WIDTH // 2, 370))
+        self.draw_text(f"RECENT TIME ON LEVEL 1: {self.format_time(self.save_data['level1_last_time'])}", self.small_font, (WINDOW_WIDTH // 2, 250))
+        self.draw_text(f"RECENT TIME ON LEVEL 2: {self.format_time(self.save_data['level2_last_time'])}", self.small_font, (WINDOW_WIDTH // 2, 280))
+        self.draw_text(f"RECENT TIME ON LEVEL 3: {self.format_time(self.save_data['level3_last_time'])}", self.small_font, (WINDOW_WIDTH // 2, 310))
+        self.draw_text(f"RECENT TIME ON LEVEL 4: {self.format_time(self.save_data['level4_last_time'])}", self.small_font, (WINDOW_WIDTH // 2, 340))
+        self.draw_text(f"RECENT TIME ON LEVEL 5: {self.format_time(self.save_data['level5_last_time'])}", self.small_font, (WINDOW_WIDTH // 2, 370))
 
         pygame.draw.line(self.display_surface, (180,220,235), (WINDOW_WIDTH // 2 - 220, 390), (WINDOW_WIDTH // 2 + 220, 390), 2)
 
-        self.draw_text(f"BEST TIME ON LEVEL 1: {self.save_data['level1_best_time']}", self.small_font, (WINDOW_WIDTH // 2, 410))
-        self.draw_text(f"BEST TIME ON LEVEL 2: {self.save_data['level2_best_time']}", self.small_font, (WINDOW_WIDTH // 2, 440))
-        self.draw_text(f"BEST TIME ON LEVEL 3: {self.save_data['level3_best_time']}", self.small_font, (WINDOW_WIDTH // 2, 470))
-        self.draw_text(f"BEST TIME ON LEVEL 4: {self.save_data['level4_best_time']}", self.small_font, (WINDOW_WIDTH // 2, 500))
-        self.draw_text(f"BEST TIME ON LEVEL 5: {self.save_data['level5_best_time']}", self.small_font, (WINDOW_WIDTH // 2, 530))
+        self.draw_text(f"BEST TIME ON LEVEL 1: {self.format_time(self.save_data['level1_best_time'])}", self.small_font, (WINDOW_WIDTH // 2, 410))
+        self.draw_text(f"BEST TIME ON LEVEL 2: {self.format_time(self.save_data['level2_best_time'])}", self.small_font, (WINDOW_WIDTH // 2, 440))
+        self.draw_text(f"BEST TIME ON LEVEL 3: {self.format_time(self.save_data['level3_best_time'])}", self.small_font, (WINDOW_WIDTH // 2, 470))
+        self.draw_text(f"BEST TIME ON LEVEL 4: {self.format_time(self.save_data['level4_best_time'])}", self.small_font, (WINDOW_WIDTH // 2, 500))
+        self.draw_text(f"BEST TIME ON LEVEL 5: {self.format_time(self.save_data['level5_best_time'])}", self.small_font, (WINDOW_WIDTH // 2, 530))
 
         pygame.draw.line(self.display_surface, (180,220,235), (WINDOW_WIDTH // 2 - 220, 550), (WINDOW_WIDTH // 2 + 220, 550), 2)
 
-        self.draw_text(f"RECENT ENDLESS TIME: {self.save_data['endless_time']}", self.small_font,(WINDOW_WIDTH // 2,570))
-        self.draw_text(f"BEST ENDLESS TIME: {self.save_data['endless_best_time']}", self.small_font,(WINDOW_WIDTH // 2,600))
+        self.draw_text(f"RECENT ENDLESS TIME: {self.format_time(self.save_data['endless_time'])}", self.small_font,(WINDOW_WIDTH // 2,570))
+        self.draw_text(f"BEST ENDLESS TIME: {self.format_time(self.save_data['endless_best_time'])}", self.small_font,(WINDOW_WIDTH // 2,600))
         self.draw_text(f"ENDLESS KILLS: {self.save_data['endless_kills']}", self.small_font,(WINDOW_WIDTH // 2,630))
 
         self.draw_button('BACK', self.buttons['back'])
@@ -398,10 +404,15 @@ class Menu:
 
     def run(self):
         running = True
+        pygame.mixer.stop()
+
+        if self.mode:
+            self.christmas_music.play(-1)
+        else:
+            self.music.play(-1)
 
         while running:
             self.clock.tick(60)
-            self.music.play(-1)
 
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:

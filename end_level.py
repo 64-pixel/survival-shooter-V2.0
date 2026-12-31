@@ -8,8 +8,6 @@ class End_level:
         self.save_data = save_data
         self.level = level
 
-        self.best_time = self.save_data[f"level{self.level}_best_time"]
-
         self.font = pygame.font.Font(None, 80)
         self.button_font = pygame.font.Font(None, 45)
         self.small_font = pygame.font.Font(None, 30)
@@ -33,20 +31,10 @@ class End_level:
         self.display_surface.blit(text_surf, text_rect)
 
     def draw_win(self):
-        title = self.font.render('LEVEL COMPLETED', True, 'gold')
+        title = self.font.render('You died', True, 'red')
         title_rect = title.get_rect(center=(WINDOW_WIDTH //2, 180))
 
-        minutes = self.elapsed_time // 60
-        seconds = self.elapsed_time % 60
-
-        time_text = self.font.render(f"Finish time: {minutes:02}:{seconds:02}", True, 'white')
-        self.display_surface.blit(time_text, (WINDOW_WIDTH // 2 - 260, 220))
-
-        best_minutes = self.best_time // 60
-        best_seconds = self.best_time % 60
-
-        best_text = self.font.render(f"Best time: {best_minutes:02}:{best_seconds:02}", True, 'gold')
-        self.display_surface.blit(best_text, (WINDOW_WIDTH // 2 - 220, 290))
+        self.display_surface.blit(title,title_rect)
 
         self.draw_button('MENU', self.buttons['menu'])
         self.draw_button('QUIT', self.buttons['quit'])
@@ -75,7 +63,7 @@ class End_level:
                         return 'quit'
                         
             self.display_surface.fill('#151515')
-            self.draw_end()
+            self.draw_win()
                         
             
             pygame.display.flip()

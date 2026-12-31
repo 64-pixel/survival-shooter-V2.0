@@ -2,11 +2,11 @@ from settings import *
 
 
 class Win_menu:
-    def __init__(self, display_surface, elapsed_time, best_time, best_kill_counter):
+    def __init__(self, display_surface, elapsed_time, best_time, level):
         self.display_surface = display_surface
         self.elapsed_time = elapsed_time
         self.best_time = best_time
-        self.best_kill_counter = best_kill_counter
+        self.level = level
         self.font = pygame.font.Font(None, 80)
         self.button_font = pygame.font.Font(None, 45)
         self.small_font = pygame.font.Font(None, 30)
@@ -34,6 +34,8 @@ class Win_menu:
         title = self.font.render('You WIN', True, 'red')
         title_rect = title.get_rect(center=(WINDOW_WIDTH //2, 180))
 
+        self.display_surface.blit(title, title_rect)
+
         time_surf = self.font.render(f"Completion time: {self.elapsed_time}", True, 'white')
         self.display_surface.blit(time_surf, (WINDOW_WIDTH // 2 - 260, 220))
 
@@ -41,10 +43,17 @@ class Win_menu:
         seconds = self.best_time % 60
 
         best_text = self.font.render(f"Best time: {minutes:02}:{seconds:02}", True, 'gold')
-
         self.display_surface.blit(best_text, (WINDOW_WIDTH // 2 - 220, 290))
 
-        self.display_surface.blit(title, title_rect)
+        if self.level < 5:
+            unlock_text = self.small_font.render(f"LEVEL {self.level + 1} UNLOCKED", True, 'lightgreen')
+
+        else:
+            unlock_text = self.small_font.render("ALL LEVELS COMPLETED", True, 'lightgreen')
+
+        unlock_rect = unlock_rect.get_rect(center=(WINDOW_WIDTH // 2, 390))
+
+        self.display_surface.blit(unlock_text, unlock_rect)
 
         self.draw_button('MENU', self.buttons['menu'])
         self.draw_button('QUIT', self.buttons['quit'])

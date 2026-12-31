@@ -865,7 +865,7 @@ if __name__ == '__main__':
                     end = End_menu(display_surface, game.get_elapsed_time(), game.save_data)
 
                 else:
-                    end = End_menu(display_surface, game.get_elapsed_time(), game.save_data)
+                    end = End_level(display_surface, game.get_elapsed_seconds(), game.save_data, game.current_level)
 
                 if game.death_transition():
                     result = end.run()
@@ -874,6 +874,7 @@ if __name__ == '__main__':
 
             elif game.level_completed:
                 game.save_result()
+                menu.save_data = load_save()
 
                 best_time = game.save_data[f"level{game.current_level}_best_time"]
 
