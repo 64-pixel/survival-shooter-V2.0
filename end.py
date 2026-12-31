@@ -2,12 +2,13 @@ from settings import *
 
 
 class End_menu:
-    def __init__(self, display_surface, elapsed_time, best_time, count_kills, best_kill_counter):
+    def __init__(self, display_surface, elapsed_time, save_data):
         self.display_surface = display_surface
         self.elapsed_time = elapsed_time
-        self.best_time = best_time
-        self.best_kill_counter = best_kill_counter
-        self.count_kills = count_kills
+
+
+        self.save_data = save_data
+
         self.font = pygame.font.Font(None, 80)
         self.button_font = pygame.font.Font(None, 45)
         self.small_font = pygame.font.Font(None, 30)
@@ -37,20 +38,22 @@ class End_menu:
         title = self.font.render('You died', True, 'red')
         title_rect = title.get_rect(center=(WINDOW_WIDTH //2, 180))
 
-        time_surf = self.font.render(f"Survival time: {self.elapsed_time}", True, 'white')
+        time_surf = self.font.render(f"Survival time: {self.save_data['endless_time']}", True, 'white')
         self.display_surface.blit(time_surf, (WINDOW_WIDTH // 2 - 260, 220))
 
-        minutes = self.best_time // 60
-        seconds = self.best_time % 60
+        best_time = self.save_data['endless_best_time']
+
+        minutes = best_time // 60
+        seconds = best_time % 60
 
         best_text = self.font.render(f"Best time: {minutes:02}:{seconds:02}", True, 'gold')
 
         self.display_surface.blit(best_text, (WINDOW_WIDTH // 2 - 220, 290))
 
-        kills_text = self.font.render(f"Kills: {self.count_kills}", True, 'white')
+        kills_text = self.font.render(f"Kills: {self.save_data['endless_kills']}", True, 'white')
         self.display_surface.blit(kills_text, (WINDOW_WIDTH // 2 - 300, 350))
 
-        best_kills_text = self.font.render(f"Most Kills: {self.best_kill_counter}", True, 'gold')
+        best_kills_text = self.font.render(f"Most Kills: {self.save_data['endless_best_kills']}", True, 'gold')
         self.display_surface.blit(best_kills_text, (WINDOW_WIDTH // 2 - 90, 350))
 
         self.display_surface.blit(title, title_rect)

@@ -11,6 +11,7 @@ DEFAULT_DATA = {
     'completed_levels':[],
 
     'endless_kills':0,
+    'endless_best_kills':0,
     'endless_time':0,
     'endless_best_time':0,
 

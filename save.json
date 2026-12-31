@@ -1,12 +1,15 @@
 {
-    "completed_levels": [],
+    "completed_levels": [
+        1,
+        2
+    ],
     "endless_kills": 0,
-    "endless_time": 0,
-    "endless_best_time": 0,
-    "level1_last_time": 0,
-    "level1_best_time": 0,
-    "level2_last_time": 0,
-    "level2_best_time": 0,
+    "endless_time": 8,
+    "endless_best_time": 53,
+    "level1_last_time": 9,
+    "level1_best_time": 7,
+    "level2_last_time": 28,
+    "level2_best_time": 20,
     "level3_last_time": 0,
     "level3_best_time": 0,
     "level4_last_time": 0,
@@ -15,8 +18,11 @@
     "level5_best_time": 0,
     "boss_level5_defeated": false,
     "unlocked_levels": [
-        1
+        1,
+        2,
+        3
     ],
     "music_volume": 0.3,
-    "sound_volume": 0.3
+    "sound_volume": 0.3,
+    "endless_best_kills": 0
 }

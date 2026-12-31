@@ -9,6 +9,7 @@ from menu import *
 from end import *
 from save import *
 from win import *
+from end_level import *
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
@@ -213,8 +214,7 @@ class Game:
         self.enemy_event = pygame.event.custom_type()
         self.spawn_positions = []
 
-        if self.endless_mode:
-            pygame.time.set_timer(self.enemy_event, self.spawn_time)
+        pygame.time.set_timer(self.enemy_event, self.spawn_time)
 
         self.ammo_positions = []
         self.ammo_event = pygame.event.custom_type()
@@ -360,8 +360,14 @@ class Game:
             if current_time > self.save_data['endless_best_time']:
                 self.save_data['endless_best_time'] = current_time
 
+            if self.count_kills > self.save_data['endless_best_kills']:
+                self.save_data['endless_best_kills'] = self.count_kills
+
         else:
             level = self.current_level
+
+            if level not in self.save_data['completed_levels']:
+                            self.save_data['completed_levels'].append(level)
 
             last_time_key = f"level{level}_last_time"
             best_time_key = f"level{level}_best_time"
@@ -376,6 +382,8 @@ class Game:
 
                 if next_level not in self.save_data['unlocked_levels']:
                     self.save_data['unlocked_levels'].append(next_level)
+
+            
 
         save_game(self.save_data)
 
@@ -409,7 +417,7 @@ class Game:
                 'bat',
                 'blob',
                 'skeleton',
-                'thornhog_christmas'
+                'thornhog'
             ]
         
         self.enemy_frames = {}
@@ -436,6 +444,10 @@ class Game:
     def spawn_enemy(self):
         if not self.spawn_positions:
             return
+
+        if not self.endless_mode:
+            if len(self.enemy_sprites) + self.monster_killed >= self.monsters_to_kill:
+                return
 
         enemy_type = choice(list(self.enemy_frames.keys()))
         enemy_frames = self.enemy_frames[enemy_type]
@@ -570,6 +582,10 @@ class Game:
         self.current_level = level
         self.level_elapsed = 0
 
+        if not self.endless_mode:
+            self.monsters_to_kill = self.level_monster_counts[level]
+            self.monster_killed = 0
+
         if level == 1:
             if self.mode == True:
                 map = load_pygame(join('data', 'maps', 'world-snow.tmx'))
@@ -631,14 +647,7 @@ class Game:
             elif obj.name == 'Shield':
                 self.shield_positions.append((obj.x, obj.y))
             else:
-                 self.spawn_positions.append((obj.x, obj.y))
-
-        if not self.endless_mode:
-            self.monsters_to_kill = self.level_monster_counts[level]
-            self.monsters_killed = 0
-
-            for _ in range(self.monsters_to_kill):
-                self.spawn_enemy()
+                    self.spawn_positions.append((obj.x, obj.y))    
 
     def start_shield(self):
         self.shield_active = True
@@ -666,10 +675,12 @@ class Game:
                             self.count_kills += 1
 
                             if not self.endless_mode:
-                                self.monsters_killed += 1
+                                self.monster_killed += 1
 
-                                if self.monsters_killed >= self.monsters_to_kill:
+                                if self.monster_killed >= self.monsters_to_kill:
                                     self.level_completed = True
+                                    self.end_time = pygame.time.get_ticks()
+                                    self.music.stop()
                                     self.running = False
 
                          if self.count_kills % 50 == 0:
@@ -803,7 +814,6 @@ class Game:
             self.player_collision()
 
 
-
             self.display_surface.fill('black')
             self.all_sprites.draw(self.player.rect.center)
             self.display_health()
@@ -814,7 +824,7 @@ class Game:
             self.display_shield()
             
             if not self.endless_mode:
-                kills_text = self.font.render(f"KILLS: {self.monsters_killed}/{self.monsters_to_kill}", True, 'white')
+                kills_text = self.font.render(f"KILLS: {self.monster_killed}/{self.monsters_to_kill}", True, 'white')
                 self.display_surface.blit(kills_text, (30,30))
 
             pygame.display.update()
@@ -850,17 +860,24 @@ if __name__ == '__main__':
             game.run()
 
             if game.current_health <= 0:
-                game.save_results()
+                if game.endless_mode:
+                    game.save_result()
+                    end = End_menu(display_surface, game.get_elapsed_time(), game.save_data)
+
+                else:
+                    end = End_menu(display_surface, game.get_elapsed_time(), game.save_data)
 
                 if game.death_transition():
-                    end = End_menu(display_surface, game.get_elapsed_time(), game.best_time, game.count_kills, game.best_kill_counter)
                     result = end.run()
                 else:
                     result = 'quit'
 
             elif game.level_completed:
-                game.save_results()
-                win = Win_menu(display_surface, game.get_elapsed_time())
+                game.save_result()
+
+                best_time = game.save_data[f"level{game.current_level}_best_time"]
+
+                win = Win_menu(display_surface, game.get_elapsed_time(), best_time, game.current_level)
                 result = win.run()
 
             else:

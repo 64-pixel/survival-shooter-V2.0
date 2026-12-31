@@ -49,12 +49,13 @@ class Menu:
         self.christmas_music.set_volume(self.music_vol)
 
         self.buttons = {
-            'levels': pygame.Rect(490, 400, 300,65),
-            'play': pygame.Rect(490, 300, 300, 65),
-            'options': pygame.Rect(490, 500, 300, 65),
-            'quit': pygame.Rect(490, 600, 300, 65),
+            'play': pygame.Rect(490, 250, 300, 65),
+            'levels': pygame.Rect(490, 330, 300,65),
+            'options': pygame.Rect(490, 410, 300, 65),
+            'stats': pygame.Rect(490,490, 300, 65),
+            'quit': pygame.Rect(490, 570, 300, 65),
             'christmas': pygame.Rect(WINDOW_WIDTH - 400, WINDOW_HEIGHT - 50, 300, 55),
-            'back': pygame.Rect(490, 640, 300, 55)
+            'back': pygame.Rect(490, 650, 300, 55)
         }
 
         center_x = WINDOW_WIDTH // 2
@@ -164,6 +165,7 @@ class Menu:
         self.draw_button('PLAY', self.buttons['play'])
         self.draw_button('LEVELS', self.buttons['levels'])
         self.draw_button('OPTIONS', self.buttons['options'])
+        self.draw_button('STATS', self.buttons['stats'])
         self.draw_button('CHRISTMAS', self.buttons['christmas'])
         self.draw_button('QUIT', self.buttons['quit'])
 
@@ -184,6 +186,52 @@ class Menu:
         pygame.draw.rect(self.display_surface, (180,220,200), rect, width=4, border_radius=20)
         inner_rect = rect.inflate(-14,-14)
         pygame.draw.rect(self.display_surface, (80,125,150), inner_rect, width=2, border_radius=15)
+
+    def draw_text(self, text, font, position):
+        surface = font.render(text, True, (255,255,255))
+        rect = surface.get_rect(center=position)
+
+        self.display_surface.blit(surface, rect)
+
+    def draw_stats(self):
+        if self.mode:
+            self.draw_background()
+            title = self.font.render('STATS', True, 'red')
+        else:
+            self.display_surface.fill('#151515')
+            title = self.font.render('STATS', True, 'gray')
+
+        panel = pygame.Rect(WINDOW_WIDTH // 2 - 350, 110, 700, 550)
+        self.draw_panel(panel)
+
+        title_rect = title.get_rect(center=(WINDOW_WIDTH // 2, 180))
+
+        self.display_surface.blit(title, title_rect)
+
+        pygame.draw.line(self.display_surface, (180,220,235), (WINDOW_WIDTH // 2 - 220, 230), (WINDOW_WIDTH // 2 + 220, 230), 2)
+
+        self.draw_text(f"RECENT TIME ON LEVEL 1: {self.save_data['level1_last_time']}", self.small_font, (WINDOW_WIDTH // 2, 250))
+        self.draw_text(f"RECENT TIME ON LEVEL 2: {self.save_data['level2_last_time']}", self.small_font, (WINDOW_WIDTH // 2, 280))
+        self.draw_text(f"RECENT TIME ON LEVEL 3: {self.save_data['level3_last_time']}", self.small_font, (WINDOW_WIDTH // 2, 310))
+        self.draw_text(f"RECENT TIME ON LEVEL 4: {self.save_data['level4_last_time']}", self.small_font, (WINDOW_WIDTH // 2, 340))
+        self.draw_text(f"RECENT TIME ON LEVEL 5: {self.save_data['level5_last_time']}", self.small_font, (WINDOW_WIDTH // 2, 370))
+
+        pygame.draw.line(self.display_surface, (180,220,235), (WINDOW_WIDTH // 2 - 220, 390), (WINDOW_WIDTH // 2 + 220, 390), 2)
+
+        self.draw_text(f"BEST TIME ON LEVEL 1: {self.save_data['level1_best_time']}", self.small_font, (WINDOW_WIDTH // 2, 410))
+        self.draw_text(f"BEST TIME ON LEVEL 2: {self.save_data['level2_best_time']}", self.small_font, (WINDOW_WIDTH // 2, 440))
+        self.draw_text(f"BEST TIME ON LEVEL 3: {self.save_data['level3_best_time']}", self.small_font, (WINDOW_WIDTH // 2, 470))
+        self.draw_text(f"BEST TIME ON LEVEL 4: {self.save_data['level4_best_time']}", self.small_font, (WINDOW_WIDTH // 2, 500))
+        self.draw_text(f"BEST TIME ON LEVEL 5: {self.save_data['level5_best_time']}", self.small_font, (WINDOW_WIDTH // 2, 530))
+
+        pygame.draw.line(self.display_surface, (180,220,235), (WINDOW_WIDTH // 2 - 220, 550), (WINDOW_WIDTH // 2 + 220, 550), 2)
+
+        self.draw_text(f"RECENT ENDLESS TIME: {self.save_data['endless_time']}", self.small_font,(WINDOW_WIDTH // 2,570))
+        self.draw_text(f"BEST ENDLESS TIME: {self.save_data['endless_best_time']}", self.small_font,(WINDOW_WIDTH // 2,600))
+        self.draw_text(f"ENDLESS KILLS: {self.save_data['endless_kills']}", self.small_font,(WINDOW_WIDTH // 2,630))
+
+        self.draw_button('BACK', self.buttons['back'])
+
 
     def draw_levels(self):
         if self.mode:
@@ -247,6 +295,9 @@ class Menu:
             title = self.font.render('OPTIONS', True, 'red')
         else:
             title = self.font.render('OPTIONS', True, 'white')
+
+        panel = pygame.Rect(WINDOW_WIDTH // 2 - 350, 110, 700, 550)
+        self.draw_panel(panel)
         title_rect = title.get_rect(center=(WINDOW_WIDTH //2, 180))
 
         self.display_surface.blit(title, title_rect)
@@ -374,6 +425,10 @@ class Menu:
                             self.hover_sound.play()
                             self.state = 'options'
 
+                        elif self.buttons['stats'].collidepoint(mouse_pos):
+                            self.hover_sound.play()
+                            self.state = 'stats'
+
                         elif self.buttons['christmas'].collidepoint(mouse_pos):
                             self.mode = not self.mode
                             if self.mode == True:
@@ -412,7 +467,10 @@ class Menu:
                             if 5 in self.save_data['unlocked_levels']:
                                 return 5
                             
-
+                    elif self.state == 'stats':
+                        if self.buttons['back'].collidepoint(mouse_pos):
+                            self.hover_sound.play()
+                            self.state = 'main'
 
                     elif self.state == 'options':
                         if self.buttons['back'].collidepoint(mouse_pos):
@@ -437,6 +495,7 @@ class Menu:
                             self.change_gun(1)
                             self.hover_sound.play()
 
+
                 if event.type == pygame.MOUSEBUTTONUP:
                     self.dragging = None
 
@@ -459,6 +518,8 @@ class Menu:
                 self.draw_main_menu()
             elif self.state == 'levels':
                 self.draw_levels()
+            elif self.state == 'stats':
+                self.draw_stats()
             elif self.state == 'options':
                 self.draw_options()
 

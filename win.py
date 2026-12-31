@@ -2,10 +2,11 @@ from settings import *
 
 
 class Win_menu:
-    def __init__(self, display_surface, elapsed_time, best_time):
+    def __init__(self, display_surface, elapsed_time, best_time, best_kill_counter):
         self.display_surface = display_surface
         self.elapsed_time = elapsed_time
         self.best_time = best_time
+        self.best_kill_counter = best_kill_counter
         self.font = pygame.font.Font(None, 80)
         self.button_font = pygame.font.Font(None, 45)
         self.small_font = pygame.font.Font(None, 30)
@@ -42,9 +43,6 @@ class Win_menu:
         best_text = self.font.render(f"Best time: {minutes:02}:{seconds:02}", True, 'gold')
 
         self.display_surface.blit(best_text, (WINDOW_WIDTH // 2 - 220, 290))
-
-        best_kills_text = self.font.render(f"Most Kills: {self.best_kill_counter}", True, 'gold')
-        self.display_surface.blit(best_kills_text, (WINDOW_WIDTH // 2 - 90, 350))
 
         self.display_surface.blit(title, title_rect)
 
