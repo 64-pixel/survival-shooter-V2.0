@@ -70,7 +70,7 @@ class Bullet(pygame.sprite.Sprite):
             self.kill()
 
 class EnemyProjectiles(pygame.sprite.Sprite):
-    def __init__(self, pos, direction, surf, groups,player, collision_sprites):
+    def __init__(self, pos, direction, surf, groups,player, collision_sprites, hit_frames):
         super().__init__(groups)
         self.image = surf
         self.rect = self.image.get_frect(center=pos)
@@ -80,6 +80,7 @@ class EnemyProjectiles(pygame.sprite.Sprite):
 
         self.player = player
         self.collision_sprites = collision_sprites
+        self.hit_frames = hit_frames
 
     def update(self, dt):
         self.rect.center += self.direction * self.speed * dt
@@ -169,11 +170,12 @@ class Enemy(pygame.sprite.Sprite):
             self.death_timer()
 
 class Snowman(Enemy):
-    def __init__(self, pos, frames, groups, player, collision_sprites, projectile_surf, projectile_groups):
+    def __init__(self, pos, frames, groups, player, collision_sprites, projectile_surf, projectile_groups, projectile_hit_frames):
         super().__init__(pos, frames, groups, player, collision_sprites)
 
         self.projectile_surf = projectile_surf
         self.projectile_groups = projectile_groups
+        self.projectile_hit_frames = projectile_hit_frames
 
         self.shoot_interval = 1000
         self.shoot_time = pygame.time.get_ticks()
@@ -196,7 +198,7 @@ class Snowman(Enemy):
 
                 spawn_pos = pygame.Vector2(self.rect.center) + direction * 50
 
-                EnemyProjectiles(spawn_pos, direction, self.projectile_surf, self.projectile_groups, self.player, self.collision_sprites)
+                EnemyProjectiles(spawn_pos, direction, self.projectile_surf, self.projectile_groups, self.player, self.collision_sprites, self.projectile_hit_frames)
 
             self.shoot_time = current_time
 
@@ -207,7 +209,73 @@ class Snowman(Enemy):
             self.shoot()
 
 class ThornHog(Enemy):
-    def __init__(self, pos, frames, groups, player, collision_sprites):
-        pass
+    def __init__(self, pos, frames, groups, player, collision_sprites, projectile_surf, projectile_groups, projectile_hit_frames):
+        super().__init__(pos, frames, groups, player, collision_sprites)
+
+        self.projectile_surf = projectile_surf
+        self.projectile_groups = projectile_groups
+        self.projectile_hit_frames = projectile_hit_frames
+
+        self.shoot_interval = 1000
+        self.shoot_time = pygame.time.get_ticks()
+
+    def move(self, dt):
+        player_pos = pygame.Vector2(self.player.rect.center)
+        enemy_pos = pygame.Vector2(self.rect.center)
+        self.direction = (player_pos - enemy_pos).normalize()
+
+        self.hitbox_rect.x += self.direction.x * self.speed * dt
+        self.collisions('horizontal')
+        self.hitbox_rect.y += self.direction.y * self.speed * dt
+        self.collisions('vertical')
+        self.rect.center = self.hitbox_rect.center
+
+    def shoot(self):
+        current_time = pygame.time.get_ticks()
+        
+        if current_time - self.shoot_time >= self.shoot_interval:
+            player_pos = pygame.Vector2(self.player.rect.center)
+            snowman_pos = pygame.Vector2(self.rect.center)
+
+            direction = player_pos - snowman_pos
+
+            if direction.length_squared() > 0:
+                direction = direction.normalize()
+
+                spawn_pos = pygame.Vector2(self.rect.center) + direction * 50
+
+                EnemyProjectiles(spawn_pos, direction, self.projectile_surf, self.projectile_groups, self.player, self.collision_sprites, self.projectile_hit_frames)
+
+            self.shoot_time = current_time
+
+    def update(self, dt):
+        super().update(dt)
+
+        if self.death_time == 0:
+            self.shoot()
+        
+
+
+class HitEffect(pygame.sprite.Sprite):
+    def __init__(self, pos, frames, groups):
+        super().__init__(groups)
+
+        self.frames = frames
+        self.frame_index = 0
+        self.animation_speed = 15
+
+        self.image = self.frames[0]
+        self.rect = self.image.get_frect(center=pos)
+
+    def update(self, dt):
+        self.frame_index += self.animation_speed * dt
+
+        if self.frame_index >= len(self.frames):
+            self.kill()
+            return
+
+        self.image = self.frames[int(self.frame_index)]
+        self.rect = self.image.get_frect(center=self.rect.center)
+
 
 

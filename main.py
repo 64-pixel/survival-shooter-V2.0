@@ -412,6 +412,7 @@ class Game:
                 'snowman',
                 'thornhog_christmas'
             ]
+
         else:
             folders = [
                 'bat',
@@ -431,6 +432,27 @@ class Game:
                     surf = pygame.image.load(full_path).convert_alpha()
                     self.enemy_frames[folder].append(surf)
 
+        self.thorn_frames = []
+        for folder_path, _, file_names in walk(join('images', 'thorn')):
+            for file_name in sorted(file_names, key = lambda name: int(name.split('.')[0])):
+                full_path = join(folder_path, file_name)
+                surf = pygame.image.load(full_path).convert_alpha()
+                self.thorn_frames.append(surf)
+
+        self.thorn_surf = self.thorn_frames[0]
+        self.projectile_surf_thorn = self.thorn_surf
+
+
+        self.pineneedle_frames = []
+        for folder_path, _, file_names in walk(join('images', 'pineneedle')):
+            for file_name in sorted(file_names, key = lambda name: int(name.split('.')[0])):
+                full_path = join(folder_path, file_name)
+                surf = pygame.image.load(full_path).convert_alpha()
+                self.pineneedle_frames.append(surf)
+        
+        self.pineneedle_surf = self.pineneedle_frames[0]
+        self.projectile_surf_pineneedle = self.pineneedle_surf
+
         self.snowball_frames = []
         for folder_path, _, file_names in walk(join('images', 'snowball')):
             for file_name in sorted(file_names, key = lambda name: int(name.split('.')[0])):
@@ -440,6 +462,18 @@ class Game:
 
         self.snowball_surf = self.snowball_frames[0]
         self.projectile_surf = self.snowball_surf
+
+
+        self.hit_effect_frames = {}
+
+        for effect_name in ('snowball_hit', 'thorn_hit', 'pineneedle_hit'):
+            self.hit_effect_frames[effect_name] = []
+
+            for folder_path, _, file_names in walk(join('images', effect_name)):
+                for file_name in sorted(file_names, key = lambda name: int(name.split('.')[0])):
+                    full_path = join(folder_path, file_name)
+                    surf = pygame.image.load(full_path).convert_alpha()
+                    self.hit_effect_frames[effect_name].append(surf)
 
     def spawn_enemy(self):
         if not self.spawn_positions:
@@ -453,7 +487,17 @@ class Game:
         enemy_frames = self.enemy_frames[enemy_type]
 
         if enemy_type == 'snowman':
-            enemy= Snowman(choice(self.spawn_positions), enemy_frames, (self.all_sprites, self.enemy_sprites), self.player, self.collision_sprites, self.projectile_surf, (self.all_sprites, self.enemy_projectile_sprites))
+            enemy= Snowman(choice(self.spawn_positions), enemy_frames, (self.all_sprites, self.enemy_sprites), 
+                           self.player, self.collision_sprites, self.projectile_surf, (self.all_sprites, self.enemy_projectile_sprites), self.hit_effect_frames['snowball_hit'])
+            
+        elif enemy_type == 'thornhog':
+            enemy = ThornHog(choice(self.spawn_positions), enemy_frames, (self.all_sprites, self.enemy_sprites), self.player, 
+                             self.collision_sprites, self.projectile_surf_thorn, (self.all_sprites, self.enemy_projectile_sprites), self.hit_effect_frames['thorn_hit'])
+
+        elif enemy_type == 'thornhog_christmas':
+            enemy = ThornHog(choice(self.spawn_positions), enemy_frames, (self.all_sprites, self.enemy_sprites), self.player, 
+                             self.collision_sprites, self.projectile_surf_pineneedle, (self.all_sprites, self.enemy_projectile_sprites), self.hit_effect_frames['pineneedle_hit'])
+        
         else:
             enemy = Enemy(choice(self.spawn_positions), enemy_frames, (self.all_sprites, self.enemy_sprites), self.player, self.collision_sprites)
 
@@ -708,6 +752,7 @@ class Game:
     def enemy_projectile_collision(self):
         for projectile in self.enemy_projectile_sprites:
             if projectile.rect.colliderect(self.player.hitbox_rect):
+                HitEffect(self.player.rect.center, projectile.hit_frames, self.all_sprites)
                 projectile.kill()
 
                 if not self.shield_active and not self.player.invulnerable:
@@ -824,8 +869,8 @@ class Game:
             self.display_shield()
             
             if not self.endless_mode:
-                kills_text = self.font.render(f"KILLS: {self.monster_killed}/{self.monsters_to_kill}", True, 'white')
-                self.display_surface.blit(kills_text, (30,30))
+                kills_text = self.font.render(f"KILLS: {self.monster_killed}/{self.monsters_to_kill}", True, 'black')
+                self.display_surface.blit(kills_text, (30,80))
 
             pygame.display.update()
 
