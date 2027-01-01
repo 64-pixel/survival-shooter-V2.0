@@ -13,6 +13,37 @@ from end_level import *
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
+class End_point(pygame.sprite.Sprite):
+    def __init__(self, pos, surf, groups, player, game):
+        super().__init__(groups)
+
+        self.image = surf
+        self.rect = self.image.get_frect(center=pos)
+        self.hitbox_rect = self.rect.inflate(-5,-5)
+
+        self.end_level = False
+
+        self.player = player
+        self.game = game
+
+        self.font = pygame.font.Font(None, 40)
+        text_surf = self.font.render('PRESS E', True, (0,0,0))
+        self.text =  Sprite((0,0), text_surf, (groups))
+        self.text.rect.midbottom = self.rect.midtop + pygame.Vector2(0,-15)
+        self.text.image.set_alpha(0)
+
+        self.image = surf.copy()
+
+    def update(self, dt):
+        near = self.player.rect.colliderect(self.rect)
+
+        self.text.image.set_alpha(255 if near else 0)
+
+        if near and pygame.key.get_just_pressed()[pygame.K_e]:
+            self.end_level = True
+            self.game.music.stop()
+            self.game.running = False
+
 class ShieldBoost(pygame.sprite.Sprite):
     def __init__(self, pos, surf, groups, player, game):
         super().__init__(groups)
@@ -201,6 +232,12 @@ class Game:
         self.shield_active = False
         self.shield_duration = 7000
         self.shield_end_time = 0
+
+        self.end_positions = []
+        self.end_event = pygame.event.custom_type()
+
+        self.end_point_spawned = False
+        self.end_level = False
 
         self.speed_boost_positions = []
         self.speed_boost_event = pygame.event.custom_type()
@@ -395,6 +432,8 @@ class Game:
         self.heartss_surf = pygame.image.load(join('images', 'icons', 'heartss.png')).convert_alpha()
         self.speed_boost_surf = pygame.image.load(join('images', 'icons', 'speed_boost.png')).convert_alpha()
         self.shield_surf = pygame.image.load(join('images', 'icons', 'shield.png')).convert_alpha()
+        self.end_surf = pygame.image.load(join('images', 'end_point', 'door_closed.png')).convert_alpha()
+        self.end_surf.set_colorkey('white')
         self.shield_surf.set_colorkey('white')
         self.speed_boost_surf.set_colorkey('white')
         self.reload_surf.set_colorkey('white')
@@ -690,8 +729,10 @@ class Game:
                 self.speed_boost_positions.append((obj.x, obj.y))
             elif obj.name == 'Shield':
                 self.shield_positions.append((obj.x, obj.y))
+            elif obj.name == 'End':
+                self.end_positions.append((obj.x, obj.y))
             else:
-                    self.spawn_positions.append((obj.x, obj.y))    
+                self.spawn_positions.append((obj.x, obj.y))       
 
     def start_shield(self):
         self.shield_active = True
@@ -724,8 +765,12 @@ class Game:
                                 if self.monster_killed >= self.monsters_to_kill:
                                     self.level_completed = True
                                     self.end_time = pygame.time.get_ticks()
-                                    self.music.stop()
-                                    self.running = False
+
+                                    pygame.time.set_timer(self.enemy_event, 0)
+
+                                    if self.end_positions and not self.end_point_spawned:
+                                        End_point(choice(self.end_positions), self.end_surf, (self.all_sprites), self.player, self)
+                                        self.end_point_spawned = True
 
                          if self.count_kills % 50 == 0:
                             if self.reload_positions and len(self.reload_sprites) == 0:
@@ -846,6 +891,7 @@ class Game:
                 elif event.type == self.shield_event:
                     if self.shield_positions and len(self.shield_sprites) == 0:
                         ShieldBoost(choice(self.shield_positions), self.shield_surf, (self.all_sprites, self.shield_sprites), self.player, self)
+                        
 
             
             self.gun_timer()
@@ -871,6 +917,10 @@ class Game:
             if not self.endless_mode:
                 kills_text = self.font.render(f"KILLS: {self.monster_killed}/{self.monsters_to_kill}", True, 'black')
                 self.display_surface.blit(kills_text, (30,80))
+
+                if self.level_completed:
+                    door_text = self.font.render(f"FIND THE DOOR", True, 'black')
+                    self.display_surface.blit(door_text, (WINDOW_WIDTH // 2 - 100, 80))
 
             pygame.display.update()
 
@@ -907,10 +957,8 @@ if __name__ == '__main__':
             if game.current_health <= 0:
                 if game.endless_mode:
                     game.save_result()
-                    end = End_menu(display_surface, game.get_elapsed_time(), game.save_data)
 
-                else:
-                    end = End_level(display_surface, game.get_elapsed_seconds(), game.save_data, game.current_level)
+                end = End_menu(display_surface, game.get_elapsed_time(), game.save_data)        
 
                 if game.death_transition():
                     result = end.run()

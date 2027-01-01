@@ -51,7 +51,7 @@ class Win_menu:
         else:
             unlock_text = self.small_font.render("ALL LEVELS COMPLETED", True, 'lightgreen')
 
-        unlock_rect = unlock_rect.get_rect(center=(WINDOW_WIDTH // 2, 390))
+        unlock_rect = unlock_text.get_rect(center=(WINDOW_WIDTH // 2, 390))
 
         self.display_surface.blit(unlock_text, unlock_rect)
 

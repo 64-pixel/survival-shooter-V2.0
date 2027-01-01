@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="52" height="50" tilewidth="64" tileheight="64" infinite="0" nextlayerid="5" nextobjectid="206">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="52" height="50" tilewidth="64" tileheight="64" infinite="0" nextlayerid="5" nextobjectid="210">
  <tileset firstgid="1" source="../tilesets/world_tileset.tsx"/>
  <tileset firstgid="211" source="../tilesets/Objects.tsx"/>
  <layer id="1" name="Ground" width="52" height="50">
@@ -258,6 +258,18 @@
   <object id="205" name="Shield" x="2190.67" y="1966.67">
    <point/>
   </object>
+  <object id="206" name="End" x="1272.73" y="2354.55">
+   <point/>
+  </object>
+  <object id="207" name="End" x="1757.58" y="1190.91">
+   <point/>
+  </object>
+  <object id="208" name="End" x="2139.39" y="2178.79">
+   <point/>
+  </object>
+  <object id="209" name="End" x="1142.42" y="1351.52">
+   <point/>
+  </object>
  </objectgroup>
  <objectgroup id="2" name="Collisions">
   <object id="74" x="805.333" y="1962.66" width="118.667" height="122.667"/>
@@ -328,7 +340,7 @@
   <object id="31" gid="212" x="2228" y="947.333" width="56" height="60"/>
   <object id="32" gid="212" x="2601.33" y="1500.67" width="56" height="60"/>
   <object id="33" gid="212" x="2537.33" y="855.333" width="56" height="60"/>
-  <object id="34" gid="211" x="1706" y="1407.33" width="60" height="60"/>
+  <object id="34" gid="211" x="1718.12" y="1328.54" width="60" height="60"/>
   <object id="35" gid="211" x="1436.67" y="1704.66" width="60" height="60"/>
   <object id="36" gid="211" x="739.333" y="1690" width="60" height="60"/>
   <object id="37" gid="211" x="1263.33" y="1318" width="60" height="60"/>
