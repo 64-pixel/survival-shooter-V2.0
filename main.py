@@ -178,7 +178,7 @@ class Game:
             2:15,
             3:20,
             4:25,
-            5:30
+            5:1
         }
         self.monsters_to_kill = 0
         self.monster_killed = 0
@@ -521,6 +521,24 @@ class Game:
                     surf = pygame.image.load(full_path).convert_alpha()
                     self.hit_effect_frames[effect_name].append(surf)
 
+        self.shockwave_frames = []
+
+        shockwave_folder = 'christmas_shockwave' if self.mode else 'shockwave'
+
+        for folder_path, _, file_names in walk(join('images', shockwave_folder)):
+            for file_name in sorted(file_names, key = lambda name: int(name.split('.')[0])):
+                full_path = join(folder_path, file_name)
+                surf = pygame.image.load(full_path).convert_alpha()
+
+                scale = 9.0
+                new_size = (
+                    int(surf.get_width() * scale),
+                    int(surf.get_height() * scale)
+                )
+                surf = pygame.transform.scale(surf, new_size)
+                self.shockwave_frames.append(surf)
+        
+
     def spawn_enemy(self):
         if not self.spawn_positions:
             return
@@ -774,7 +792,8 @@ class Game:
                     self.impact_sound.play()
 
                     for sprite in collision_sprites:
-                         sprite.health -= 1
+                         damage = 3 if self.current_level == 5 else 1
+                         sprite.health -= damage
                          sprite.get_damage()
 
                          if sprite.health <= 0:
@@ -825,6 +844,11 @@ class Game:
                         continue
 
                     projectile.hit()
+
+                elif isinstance(projectile, BossShockwave):
+                    if projectile.damage_done:
+                        continue
+                    projectile.damage_done = True
 
                 else:
                     HitEffect(

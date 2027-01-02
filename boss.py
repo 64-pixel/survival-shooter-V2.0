@@ -24,7 +24,7 @@ class Boss(pygame.sprite.Sprite):
 
         self.damage_duration = 120
 
-        self.max_health = 1000
+        self.max_health = 400
         self.health = self.max_health
 
         self.attack_cooldown = 2000
@@ -33,11 +33,8 @@ class Boss(pygame.sprite.Sprite):
         self.phase = 1
 
         self.phase_attacks = {
-            1: ['cast'],
-            2: ['cast', 'charge'],
-            3: ['cast', 'charge', 'slam'],
-            4: ['cast', 'charge', 'slam'],
-            5: ['cast', 'charge', 'slam']
+            1: ['slam'],
+            2: ['cast', 'slam'],
 
         }
 
@@ -51,6 +48,8 @@ class Boss(pygame.sprite.Sprite):
 
         self.attack_finished = False
         self.orb_spawned = False
+
+        self.shockwave_spawned = False
 
 
         self.image = self.frames['idle'][0]
@@ -117,16 +116,11 @@ class Boss(pygame.sprite.Sprite):
     def update_phase(self):
         health_percentage = self.health / self.max_health * 100
 
-        if health_percentage > 80:
+        if health_percentage > 50:
             new_phase = 1
-        elif health_percentage > 60:
-            new_phase = 2
-        elif health_percentage > 40:
-            new_phase = 3
-        elif health_percentage > 20:
-            new_phase = 4
         else:
-            new_phase = 5
+            new_phase = 2
+
 
 
         if new_phase != self.phase:
@@ -134,17 +128,11 @@ class Boss(pygame.sprite.Sprite):
             self.available_attacks = self.phase_attacks[self.phase]
             print(f"Boss entered phase {self.phase}")
 
+    def destroy(self):
+        self.kill()
+
     def get_damage(self):
         self.damage_time = pygame.time.get_ticks()
-
-    """ def face_player(self):
-        direction = pygame.Vector2(
-            self.player.rect.centerx - self.rect.centerx,
-            self.player.rect.centery - self.rect.centery
-        )
-
-        if direction.length_squared() > 0:
-            self.angle =pygame.Vector2(0,1).angle_to(direction) """
 
     def shoot_orb(self):
         if self.orb_spawned:
@@ -159,6 +147,15 @@ class Boss(pygame.sprite.Sprite):
 
         BossOrb(self.rect.center, direction, self.orb_frames, self.orb_hit_frames, (self.game.all_sprites, self.game.enemy_projectile_sprites), self.player, self.game)
                 
+    def spawn_shockwave(self):
+        if self.shockwave_spawned:
+            return
+
+        self.shockwave_spawned = True
+
+        shockwave_pos = (self.rect.centerx, self.rect.bottom - 20)
+
+        BossShockwave(shockwave_pos, self.game.shockwave_frames, (self.game.all_sprites, self.game.enemy_projectile_sprites))
 
     def animate(self, dt):
         frames = self.frames[self.state]
@@ -171,16 +168,20 @@ class Boss(pygame.sprite.Sprite):
                 self.shoot_orb()
                 self.set_state('idle')
                 return
+
+            elif self.state == 'slam':
+                self.spawn_shockwave()
+                self.set_state('idle')
+                return
             
             self.frame_index = 0
 
         image = frames[int(self.frame_index)]
 
-        #self.image = pygame.transform.rotate(image, -self.angle)
 
         if self.damage_time and pygame.time.get_ticks() - self.damage_time < self.damage_duration:
-            self.image = image.copy()
-            self.image.fill((255,80,80), special_flags=pygame.BLEND_RGB_ADD)
+            image = image.copy()
+            image.fill((255,80,80), special_flags=pygame.BLEND_RGB_ADD)
 
         self.image = image
         self.rect = self.image.get_frect(center=self.rect.center)
@@ -193,10 +194,12 @@ class Boss(pygame.sprite.Sprite):
 
             if new_state == 'cast':
                 self.orb_spawned = False
+            elif new_state == 'slam':
+                self.shockwave_spawned = False
 
     def update(self, dt):
         self.update_phase()
-        #self.face_player()
+
 
         if self.state == 'idle':
             current_time = pygame.time.get_ticks()
@@ -260,3 +263,29 @@ class BossOrb(pygame.sprite.Sprite):
             self.rect.center += self.direction * self.speed * dt
 
         self.animate(dt)
+
+class BossShockwave(pygame.sprite.Sprite):
+    def __init__(self, pos, frames, groups):
+        super().__init__(groups)
+
+        self.frames = frames
+        self.frame_index = 0
+        self.animation_speed = 8
+
+        self.image = self.frames[0]
+        self.rect = self.image.get_frect(center=pos)
+
+        self.damage_done = False
+
+    def update(self, dt):
+        self.frame_index += self.animation_speed * dt
+
+        if self.frame_index >= len(self.frames):
+            self.kill()
+            return 
+
+        self.image = self.frames[int(self.frame_index)]
+        self.rect = self.image.get_frect(center=self.rect.center)
+
+
+
