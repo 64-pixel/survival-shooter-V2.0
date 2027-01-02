@@ -32,6 +32,8 @@ class Menu:
 
         self.mode = False
 
+        self.collisions = False
+
         self.gun_index = 0
         self.selected_gun = self.guns[self.gun_index][1]
 
@@ -55,7 +57,8 @@ class Menu:
             'stats': pygame.Rect(490,490, 300, 65),
             'quit': pygame.Rect(490, 570, 300, 65),
             'christmas': pygame.Rect(WINDOW_WIDTH - 400, WINDOW_HEIGHT - 50, 300, 55),
-            'back': pygame.Rect(490, 650, 300, 55)
+            'back': pygame.Rect(540, 650, 200, 55),
+            'collisions': pygame.Rect(290, 650, 200, 55)
         }
 
         center_x = WINDOW_WIDTH // 2
@@ -318,9 +321,19 @@ class Menu:
         
         self.draw_button('BACK', self.buttons['back'])
 
+        self.draw_button('COLLISIONS', self.buttons['collisions'])
+
         character_name = self.characters[self.character_index][0]
 
         character_font = pygame.font.Font(None, 45)
+
+        collisions_font = pygame.font.Font(None, 45)
+        if self.collisions:
+            collisions_text = collisions_font.render("Collisions", True, 'green')
+        else:
+            collisions_text = collisions_font.render("Collisions", True, 'red')
+
+        self.display_surface.blit(collisions_text, collisions_text.get_rect(center=(WINDOW_WIDTH // 2, 630)))
 
         if self.mode == True:
             character_text = character_font.render(
@@ -487,6 +500,9 @@ class Menu:
                         if self.buttons['back'].collidepoint(mouse_pos):
                             self.hover_sound.play()
                             self.state = 'main'
+                        elif self.buttons['collisions'].collidepoint(mouse_pos):
+                            self.collisions = not self.collisions
+                            self.hover_sound.play()
                         elif self.music_slider.inflate(0,25).collidepoint(mouse_pos):
                             self.dragging = 'music'
                             self.hover_sound.play()

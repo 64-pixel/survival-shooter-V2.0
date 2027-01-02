@@ -29,7 +29,7 @@ class End_point(pygame.sprite.Sprite):
         self.font = pygame.font.Font(None, 40)
         text_surf = self.font.render('PRESS E', True, (0,0,0))
         self.text =  Sprite((0,0), text_surf, (groups))
-        self.text.rect.midbottom = self.rect.midtop + pygame.Vector2(0,-15)
+        self.text.rect.midbottom = self.rect.midtop + pygame.Vector2(0,-30)
         self.text.image.set_alpha(0)
 
         self.image = surf.copy()
@@ -159,7 +159,7 @@ class Hearts(pygame.sprite.Sprite):
 
 
 class Game:
-    def __init__(self, display_surface, music_vol, sound_vol, character='player', gun='gun.png', mode = False, level = None):
+    def __init__(self, display_surface, music_vol, sound_vol, character='player', gun='gun.png', mode = False, level = None, collisions_button = False):
         pygame.init()
         self.display_surface = display_surface
         pygame.display.set_caption("Survival Shooter")
@@ -168,6 +168,7 @@ class Game:
         self.character = character
         self.gun_type = gun
         self.mode = mode
+        self.collisions_button = collisions_button
         self.save_data = load_save()
         self.level = level
         self.endless_mode = level is None
@@ -286,6 +287,8 @@ class Game:
         self.death_sound.set_volume(sound_vol)
         self.lightning_sound = pygame.mixer.Sound(join('audio', 'lightning.wav'))
         self.lightning_sound.set_volume(sound_vol)
+        self.win_audio = pygame.mixer.Sound(join('audio', 'win.ogg'))
+        self.win_audio.set_volume(sound_vol)
         self.music.set_volume(music_vol)
         self.music.play(loops=-1)
 
@@ -746,6 +749,17 @@ class Game:
     def bullet_collision(self):
          if self.bullet_sprites:
               for bullet in self.bullet_sprites:
+
+                if self.collisions_button:
+                    projectile_collisions = pygame.sprite.spritecollide(bullet, self.enemy_projectile_sprites, True, pygame.sprite.collide_mask)
+
+                    if projectile_collisions:
+                        for projectile in projectile_collisions:
+                            HitEffect(projectile.rect.center, projectile.hit_frames, self.all_sprites)
+                            projectile.kill()
+                        bullet.kill()
+                        continue
+
                 collision_sprites = pygame.sprite.spritecollide(bullet, self.enemy_sprites, False, pygame.sprite.collide_mask)
 
                 if collision_sprites:
@@ -950,7 +964,7 @@ if __name__ == '__main__':
             else:
                 selected_level = result
 
-            game = Game(display_surface, menu.music_vol, menu.sound_vol, menu.selected_character, menu.selected_gun, menu.mode, selected_level)
+            game = Game(display_surface, menu.music_vol, menu.sound_vol, menu.selected_character, menu.selected_gun, menu.mode, selected_level, menu.collisions)
             game.play_transition()
             game.run()
 
@@ -971,7 +985,7 @@ if __name__ == '__main__':
 
                 best_time = game.save_data[f"level{game.current_level}_best_time"]
 
-                win = Win_menu(display_surface, game.get_elapsed_time(), best_time, game.current_level)
+                win = Win_menu(display_surface, game.get_elapsed_time(), best_time, game.current_level, game.win_audio)
                 result = win.run()
 
             else:

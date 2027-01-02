@@ -5,10 +5,10 @@
         3,
         4
     ],
-    "endless_kills": 2,
-    "endless_time": 12,
+    "endless_kills": 11,
+    "endless_time": 27,
     "endless_best_time": 53,
-    "level1_last_time": 20,
+    "level1_last_time": 24,
     "level1_best_time": 15,
     "level2_last_time": 28,
     "level2_best_time": 28,
@@ -28,5 +28,5 @@
     ],
     "music_volume": 0.3,
     "sound_volume": 0.3,
-    "endless_best_kills": 19
+    "endless_best_kills": 22
 }
