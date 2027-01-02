@@ -781,8 +781,12 @@ class Game:
 
                     if projectile_collisions:
                         for projectile in projectile_collisions:
-                            HitEffect(projectile.rect.center, projectile.hit_frames, self.all_sprites)
-                            projectile.kill()
+                            if isinstance(projectile, BossOrb):
+                                HitEffect(projectile.rect.center, projectile.hit_frames, self.all_sprites)
+                                projectile.hit()
+                            else:
+                                HitEffect(projectile.rect.center, projectile.hit_frames, self.all_sprites)
+                                projectile.kill()
                         bullet.kill()
                         continue
 

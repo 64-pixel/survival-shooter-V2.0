@@ -33,7 +33,7 @@ class Boss(pygame.sprite.Sprite):
         self.phase = 1
 
         self.phase_attacks = {
-            1: ['slam'],
+            1: ['cast'],
             2: ['cast', 'slam'],
 
         }
