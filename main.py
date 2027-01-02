@@ -10,6 +10,7 @@ from end import *
 from save import *
 from win import *
 from end_level import *
+from boss import *
 
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
 
@@ -239,6 +240,9 @@ class Game:
 
         self.end_point_spawned = False
         self.end_level = False
+
+        self.boss_positions = []
+        self.boss_event = pygame.event.custom_type()
 
         self.speed_boost_positions = []
         self.speed_boost_event = pygame.event.custom_type()
@@ -662,7 +666,6 @@ class Game:
             clock.tick(60)
         return True
 
-
     def setup(self, level):
 
         self.current_level = level
@@ -734,8 +737,13 @@ class Game:
                 self.shield_positions.append((obj.x, obj.y))
             elif obj.name == 'End':
                 self.end_positions.append((obj.x, obj.y))
+            elif obj.name == 'Boss':
+                self.boss_positions.append((obj.x, obj.y))
             else:
-                self.spawn_positions.append((obj.x, obj.y))       
+                self.spawn_positions.append((obj.x, obj.y))  
+
+        if level == 5 and self.boss_positions:
+            self.boss =Boss(choice(self.boss_positions), (self.all_sprites, self.enemy_sprites), self.collision_sprites, 0,0,0,self.player, self.mode, self)     
 
     def start_shield(self):
         self.shield_active = True
@@ -811,21 +819,35 @@ class Game:
     def enemy_projectile_collision(self):
         for projectile in self.enemy_projectile_sprites:
             if projectile.rect.colliderect(self.player.hitbox_rect):
-                HitEffect(self.player.rect.center, projectile.hit_frames, self.all_sprites)
-                projectile.kill()
+
+                if isinstance(projectile, BossOrb):
+                    if projectile.is_hit:
+                        continue
+
+                    projectile.hit()
+
+                else:
+                    HitEffect(
+                        self.player.rect.center,
+                        projectile.hit_frames,
+                        self.all_sprites
+                    )
+                    projectile.kill()
 
                 if not self.shield_active and not self.player.invulnerable:
                     self.player.get_damage()
                     self.hit_sound.play()
                     self.current_health -= 1
 
-                    if self.current_health <=0:
+                    if self.current_health <= 0:
                         self.end_time = pygame.time.get_ticks()
-
                         current_time = self.get_elapsed_seconds()
 
                         if self.endless_mode:
-                            self.save_data['endless_kills'] = max(self.save_data['endless_kills'], self.count_kills)
+                            self.save_data['endless_kills'] = max(
+                                self.save_data['endless_kills'],
+                                self.count_kills
+                            )
 
                             self.save_data['endless_time'] = current_time
 
@@ -927,6 +949,8 @@ class Game:
             self.display_time()
             self.display_speed_boost()
             self.display_shield()
+            if hasattr(self, 'boss') and self.boss.alive():
+                self.boss.draw_health_bar(self.display_surface, None)
             
             if not self.endless_mode:
                 kills_text = self.font.render(f"KILLS: {self.monster_killed}/{self.monsters_to_kill}", True, 'black')
@@ -972,7 +996,9 @@ if __name__ == '__main__':
                 if game.endless_mode:
                     game.save_result()
 
-                end = End_menu(display_surface, game.get_elapsed_time(), game.save_data)        
+                    end = End_menu(display_surface, game.get_elapsed_time(), game.save_data)   
+                else:
+                    end = End_level(display_surface, game.get_elapsed_time(), game.save_data, game.current_level)     
 
                 if game.death_transition():
                     result = end.run()
